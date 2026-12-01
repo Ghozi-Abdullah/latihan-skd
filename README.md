@@ -13,17 +13,17 @@ Semua berjalan di browser (HTML + CSS + JavaScript murni). Tidak perlu server, d
 | **Try Out** | Simulasi CAT: 110 soal / 100 menit (atau mini 55 soal / 50 menit), panel nomor soal, tanda ragu-ragu, kumpul otomatis saat waktu habis, skor sesuai ketentuan BKN, pembahasan dengan filter salah/ragu/kosong |
 | **Jadwal** | Rencana 63 hari (1 Des 2026 – 1 Feb 2027) dalam 4 fase, 229 tugas harian dengan tombol langsung ke latihan yang sesuai, plus pengingat tahapan resmi (pendaftaran, sanggah, kartu ujian) |
 | **Statistik** | Grafik skor try out, akurasi per materi (terlemah di atas), riwayat, ekspor/impor progres |
-| **Sumber** | Kisi-kisi resmi, jadwal resmi seleksi, dan tautan sumber belajar dari instansi pemerintah |
+| **Sumber** | Kisi-kisi resmi, jadwal resmi seleksi, tautan sumber belajar dari instansi pemerintah, dan kanal video pembahasan pihak ketiga |
 
 **Bank soal**
-- TWK: 55 soal (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa Indonesia)
-- TIU verbal: 22 soal (silogisme, penalaran induktif, analitis)
+- TWK: 70 soal (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa Indonesia)
+- TIU verbal: 27 soal (silogisme, penalaran induktif, analitis)
 - TIU numerik & figural: **dibuat otomatis** setiap kali (berhitung, deret angka, perbandingan kuantitatif, soal cerita, figural serial, figural analogi, penalaran matriks) lengkap dengan pembahasan — soal tidak pernah habis
-- TKP: 49 soal (pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan
+- TKP: 61 soal (pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan
 
 Semua soal ditulis orisinal mengikuti kisi-kisi, bukan salinan soal BKN.
 
-**Desain**: huruf Plus Jakarta Sans dengan skala *golden ratio* (φ = 1,618): 13,4 · 17 · 21,6 · 27,5 · 44,5 · 72 px, tinggi baris 1,618, spasi kelipatan φ, dan grid kolom 1,618 : 1. Responsif (HP/tablet/desktop) dan mendukung mode gelap otomatis.
+**Desain**: konsep buku catatan belajar — to-do harian di kertas berpetak dengan aksen stabilo kuning, sapaan sesuai waktu, hitungan hari belajar beruntun (streak), cincin progres harian, konfeti saat to-do beres atau lolos passing grade, dan tab menu bawah ala aplikasi di HP. Huruf Plus Jakarta Sans dengan skala *golden ratio* (φ = 1,618): 13,4 · 17 · 21,6 · 27,5 · 44,5 · 72 px, tinggi baris 1,618, kotak kertas 27,5 px, spasi kelipatan φ, dan grid kolom 1,618 : 1. Mendukung mode gelap otomatis.
 
 ## Struktur folder
 

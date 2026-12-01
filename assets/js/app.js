@@ -32,7 +32,7 @@
 
   /* ---------- penyimpanan ---------- */
   const KEY = 'skd-cpns-2026-v1';
-  const blank = () => ({ done: {}, hist: [], stat: {}, salah: [], pending: null, last: null });
+  const blank = () => ({ done: {}, hist: [], stat: {}, salah: [], pending: null, last: null, act: {} });
   let S = (() => { try { const r = localStorage.getItem(KEY); if (r) return Object.assign(blank(), JSON.parse(r)); } catch (e) { /* abaikan */ } return blank(); })();
   let saveT = 0, warnedStore = false;
   function saveNow() {
@@ -57,7 +57,7 @@
   const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return `${pad(Math.floor(s / 60))}:${pad(s % 60)}`; };
   const num = (n) => Number(n).toLocaleString('id-ID', { maximumFractionDigits: 1 });
   const uniq = (a) => [...new Set(a)];
-  const andList = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} dan ${a[a.length - 1]}`);
+  const andList = (a) => (a.length < 2 ? a.join('') : a.length === 2 ? `${a[0]} dan ${a[1]}` : `${a.slice(0, -1).join(', ')}, dan ${a[a.length - 1]}`);
   function quotas(n, w) {
     const ks = Object.keys(w).filter((k) => w[k] > 0), tot = ks.reduce((s, k) => s + w[k], 0), out = {};
     let used = 0;
@@ -85,6 +85,48 @@
       ta.remove();
     }
   }
+
+  /* ---------- ikon, sapaan, streak, perayaan ---------- */
+  const IC = {
+    flag: '<path d="M5 21V4"/><path d="M5 4h11.5l-2.2 4 2.2 4H5"/>',
+    bulb: '<path d="M9.5 18h5M10.5 21h3"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2h5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/>',
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+    fire: '<path d="M12 3c.8 2.8 4.8 4.6 4.8 9.6a4.8 4.8 0 0 1-9.6 0c0-2.1 1-3.6 2.1-4.6.2 1.6.9 2.6 1.9 3 0-3-1-5.6.8-8z"/>',
+    check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+    x: '<path d="M7 7l10 10M17 7 7 17"/>',
+    copy: '<rect x="8.5" y="8.5" width="11" height="11" rx="2.5"/><path d="M15.5 8.5V6a1.5 1.5 0 0 0-1.5-1.5H6A1.5 1.5 0 0 0 4.5 6v8A1.5 1.5 0 0 0 6 15.5h2.5"/>',
+    timer: '<circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 2M9.5 2.5h5"/>',
+    cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
+  };
+  const ico = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  const SUBJ_IC = { TWK: 'flag', TIU: 'bulb', TKP: 'heart' };
+  const SOFT = { TWK: 'var(--twk-soft)', TIU: 'var(--tiu-soft)', TKP: 'var(--tkp-soft)' };
+  const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
+  function greeting() { const h = new Date().getHours(); return h < 11 ? 'Selamat pagi' : h < 15 ? 'Selamat siang' : h < 18 ? 'Selamat sore' : 'Selamat malam'; }
+  function markActive() { const d = todayStr(); S.act = S.act || {}; S.act[d] = (S.act[d] || 0) + 1; }
+  function streak() {
+    const act = S.act || {}; const d = new Date(); let n = 0;
+    const key = (x) => `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`;
+    if (!act[key(d)]) d.setDate(d.getDate() - 1); // hari ini belum belajar: streak kemarin masih dihitung
+    while (act[key(d)]) { n++; d.setDate(d.getDate() - 1); }
+    return { n, today: !!act[todayStr()] };
+  }
+  function updateStreak() {
+    const el = $('#streak'); if (!el) return;
+    const st = streak();
+    el.querySelector('span').textContent = st.n;
+    el.classList.toggle('is-cold', !st.today);
+    el.title = st.n ? `${st.n} hari belajar beruntun` : 'Mulai belajar hari ini untuk memulai streak';
+  }
+  function confetti() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const box = document.createElement('div'); box.className = 'confetti'; box.setAttribute('aria-hidden', 'true');
+    const cols = ['#ffe14d', '#f03e5a', '#3355ff', '#0f9d63', '#e8780c', '#ffffff'];
+    box.innerHTML = Array.from({ length: 90 }, () => `<i style="left:${Math.random() * 100}%;background:${pickOne(cols)};--x:${(Math.random() - 0.5) * 240}px;--r:${Math.random() * 720 - 360}deg;--d:${1.6 + Math.random() * 1.6}s;animation-delay:${Math.random() * 0.35}s;${Math.random() < 0.3 ? 'border-radius:50%;width:10px;height:10px;' : ''}"></i>`).join('');
+    document.body.appendChild(box); setTimeout(() => box.remove(), 3800);
+  }
+  const CHEER_OK = ['Mantap, benar!', 'Tepat sekali!', 'Keren, jawabanmu benar!', 'Benar, pertahankan!', 'Nah, itu dia!'];
+  const CHEER_NO = ['Belum tepat, tidak apa-apa.', 'Hampir! Cek pembahasannya, ya.', 'Belum benar. Pelajari alasannya di bawah.', 'Salah sekali, paham selamanya.'];
 
   /* ---------- soal ---------- */
   function prep(q, s) {
@@ -124,6 +166,7 @@
   function track(q, a) {
     const k = `${q.s}|${q.sub}`, st = S.stat[k] || (S.stat[k] = [0, 0, 0]);
     st[0] += scoreOf(q, a); st[1] += 5; st[2]++;
+    if (a != null) markActive();
     if (isWrong(q, a)) { S.salah = S.salah.filter((x) => x.id !== q.id); S.salah.push(q); if (S.salah.length > 200) S.salah.splice(0, S.salah.length - 200); }
   }
 
@@ -144,7 +187,7 @@
       if (mode === 'reveal') {
         if (q.s === 'TKP') { sc = `<span class="opt-sc" data-v="${o.sc}">skor ${o.sc}</span>`; if (pick === i) cls = o.sc >= 4 ? ' is-ok' : ' is-bad'; else if (o.sc === 5) cls = ' is-ok'; }
         else { if (o.ok) cls = ' is-ok'; else if (pick === i) cls = ' is-bad'; }
-        if (pick === i) sc += `<span class="opt-sc" style="background:var(--ink);color:var(--bg)">pilihanmu</span>`;
+        if (pick === i) sc += `<span class="opt-sc you">pilihanmu</span>`;
       }
       return `<button class="opt${cls}" data-opt="${i}" ${mode === 'reveal' ? 'disabled' : ''} aria-pressed="${pick === i}"><span class="opt-l">${L[i]}</span>${optInner(o)}<span>${sc}</span></button>`;
     }).join('')}</div>`;
@@ -152,10 +195,10 @@
   function feedbackHTML(q, pick) {
     const sc = scoreOf(q, pick), bi = bestIdx(q);
     let cls, v;
-    if (q.s === 'TKP') { cls = sc >= 4 ? 'ok' : 'bad'; v = pick == null ? 'Tidak dijawab · skor 0' : `Skor ${sc} dari 5`; }
-    else { cls = sc ? 'ok' : 'bad'; v = pick == null ? 'Tidak dijawab · 0 poin' : sc ? 'Benar · +5 poin' : 'Kurang tepat · 0 poin'; }
-    const kunci = q.s === 'TKP' ? `Jawaban skor 5: <b>(${L[bi]})</b>` : `Jawaban benar: <b>(${L[bi]})</b>`;
-    return `<div class="feedback ${cls}"><div class="verdict">${v}</div><p class="small muted" style="margin-bottom:8px">${kunci}</p><p class="pemb">${md(q.p)}</p></div>`;
+    if (q.s === 'TKP') { cls = sc >= 4 ? 'ok' : 'bad'; v = pick == null ? 'Tidak dijawab, skor 0' : sc === 5 ? 'Pilihan terbaik! Skor 5' : sc === 4 ? 'Bagus, skor 4. Ada yang lebih tepat.' : `Skor ${sc}. Lihat pilihan bernilai 5.`; }
+    else { cls = sc ? 'ok' : 'bad'; v = pick == null ? 'Tidak dijawab, 0 poin' : sc ? `${pickOne(CHEER_OK)} +5` : pickOne(CHEER_NO); }
+    const kunci = q.s === 'TKP' ? `Jawaban bernilai 5: <b>${L[bi]}</b>` : `Jawaban benar: <b>${L[bi]}</b>`;
+    return `<div class="feedback ${cls}"><div class="verdict"><span class="badge">${ico(cls === 'ok' ? 'check' : 'x')}</span>${v}</div><p class="kunci">${kunci}</p><p class="pemb">${md(q.p)}</p></div>`;
   }
   function qBody(q, no, total, extra = '') {
     return `<div class="qmeta"><span class="qno">Soal ${no}${total ? ` dari ${total}` : ''}</span><span class="tag tag-${q.s}">${q.s}</span><span>${esc(q.sub)}</span>${extra}</div>
@@ -181,7 +224,7 @@
     }).join('');
   }
   const cellsLegend = (res) => (res
-    ? `<div class="legend"><span><i style="background:var(--ok)"></i>Benar / skor 5</span><span><i style="background:color-mix(in srgb,var(--ok) 55%,var(--card))"></i>Skor 4</span><span><i style="background:var(--gold)"></i>Skor 3</span><span><i style="background:var(--bad)"></i>Salah / skor ≤2</span><span><i style="border:1px dashed var(--line-2)"></i>Kosong</span></div>`
+    ? `<div class="legend"><span><i style="background:var(--ok)"></i>Benar / skor 5</span><span><i style="background:color-mix(in srgb,var(--ok) 55%,var(--card))"></i>Skor 4</span><span><i style="background:var(--hl)"></i>Skor 3</span><span><i style="background:var(--bad)"></i>Salah / skor ≤2</span><span><i style="border:1px dashed var(--line-2)"></i>Kosong</span></div>`
     : `<div class="legend"><span><i style="background:var(--twk-soft)"></i>TWK · benar 5, salah 0</span><span><i style="background:var(--tiu-soft)"></i>TIU · benar 5, salah 0</span><span><i style="background:var(--tkp-soft)"></i>TKP · skor 1–5</span></div>`);
 
   function pgBars(sc, mode) {
@@ -206,7 +249,7 @@
     return `<li class="task${done ? ' is-done' : ''}">
       <label class="task-chk"><input type="checkbox" data-task="${t.id}" ${done ? 'checked' : ''} aria-label="Tandai selesai: ${esc(t.txt)}"><span class="tick"></span></label>
       <div class="task-body"><span class="tag tag-${t.tag}">${t.tag}</span><span class="task-txt">${esc(t.txt)}</span>
-      ${t.min || t.ref ? `<span class="task-meta">${t.min ? `± ${t.min} menit` : ''}${t.min && t.ref ? ' · ' : ''}${t.ref ? `Bacaan: <a href="${esc(t.ref.u)}" target="_blank" rel="noopener">${esc(t.ref.l)}</a>` : ''}</span>` : ''}</div>${act}</li>`;
+      ${t.min || t.ref ? `<span class="task-meta">${t.min ? `sekitar ${t.min} menit` : ''}${t.min && t.ref ? ', ' : ''}${t.ref ? `bacaan: <a href="${esc(t.ref.u)}" target="_blank" rel="noopener">${esc(t.ref.l)}</a>` : ''}</span>` : ''}</div>${act}</li>`;
   }
   const doneCount = (d) => d.tasks.filter((t) => S.done[t.id]).length;
   function planDayForToday() {
@@ -219,53 +262,61 @@
   /* =================== BERANDA =================== */
   function renderBeranda() {
     const t = todayStr(), toSkd = diffDays(t, J.skd.start);
-    let countN, countL;
-    if (toSkd > 0) { countN = toSkd; countL = `hari menuju hari pertama<br>pelaksanaan SKD (${fDate(J.skd.start)} 2027)`; }
-    else if (t <= J.skd.end) { countN = '●'; countL = 'Periode SKD sedang berlangsung<br>(2–21 Februari 2027)'; }
-    else { countN = '✓'; countL = 'Periode SKD 2026 telah selesai'; }
     const pd = planDayForToday(), last = S.last, lastFull = last && last.mode === 'full' ? last : null;
-    const done = pd.d ? doneCount(pd.d) : 0, tot = pd.d ? pd.d.tasks.length : 0;
+    const done = pd.d ? doneCount(pd.d) : 0, tot = pd.d ? pd.d.tasks.length : 0, mins = pd.d ? pd.d.tasks.reduce((s, x) => s + (x.min || 0), 0) : 0;
+    const dayNo = pd.d ? J.days.indexOf(pd.d) + 1 : 0;
     const acc = (s) => { let a = 0, b = 0; Object.entries(S.stat).forEach(([k, v]) => { if (k.startsWith(s + '|')) { a += v[0]; b += v[1]; } }); return b ? Math.round((a / b) * 100) : null; };
-    const salahN = S.salah.length;
+    const st = streak(), salahN = S.salah.length;
+    let lead;
+    if (t < J.start) lead = `Jadwal belajarmu mulai besok, <b>${fDate(J.start, true)}</b>. Ini intip dulu to-do hari pertama.`;
+    else if (toSkd > 0) lead = `Hari ke-${dayNo} dari ${J.days.length} hari persiapan. SKD dimulai ${fDate(J.skd.start)} 2027, tinggal <b>${toSkd} hari</b> lagi.`;
+    else if (t <= J.skd.end) lead = 'Periode SKD sedang berlangsung. Semoga lancar, kamu sudah berlatih keras!';
+    else lead = 'Periode SKD 2026 sudah selesai. Semoga hasilnya sesuai harapan!';
+    const C = 2 * Math.PI * 40, frac = tot ? done / tot : 0;
+    const ringMsg = !tot ? 'Tidak ada tugas hari ini.' : done === tot ? 'Semua beres. Istirahat juga penting!' : done ? `Tinggal ${tot - done} lagi, kamu pasti bisa.` : 'Yuk mulai dari tugas pertama.';
     $('#v-beranda').innerHTML = `<div class="wrap">
-      <div class="golden hero">
+      <section class="golden hello" aria-labelledby="h-hello">
         <div>
-          <p class="kicker">CPNS 2026 · SKD 2–21 Februari 2027</p>
-          <h1>Siapkan SKD CPNS 2026, satu hari satu langkah.</h1>
-          <p class="lead">Latihan per materi, try out CAT 110 soal dengan timer, dan pembahasan setiap jawaban, mengikuti kisi-kisi KepmenPANRB 674/2026.</p>
-          <div class="count"><span class="count-n">${countN}</span><span class="count-l">${countL}</span></div>
-          <div class="row"><a class="btn" href="#jadwal">Buka jadwal harian</a><button class="btn btn-ghost" data-act="tryout-full">Try out 110 soal</button></div>
+          <h1 id="h-hello">${greeting()}, pejuang NIP!</h1>
+          <p class="lead">${lead}</p>
+          <div class="note-card">
+            <div class="note-h"><h2>To-do hari ini</h2>${pd.d ? `<span class="date-chip">${ico('cal')}${fDate(pd.d.date)}${pd.d.label ? `, ${esc(pd.d.label)}` : ''}</span>` : ''}</div>
+            ${pd.d ? `<ul class="tasks">${pd.d.tasks.map(taskHTML).join('')}</ul>
+            <div class="note-foot"><span class="small muted">Sekitar ${mins} menit belajar hari ini</span><div class="row"><button class="btn btn-ghost btn-s" data-act="copy-today">${ico('copy')}Salin</button><a class="btn btn-ghost btn-s" href="#jadwal">${ico('cal')}Jadwal lengkap</a></div></div>`
+              : `<div class="empty">${esc(pd.note)}<br><a class="btn btn-s" href="#latihan">Latihan bebas</a></div>`}
+          </div>
         </div>
-        <figure class="card hero-fig">
-          <figcaption><b>${lastFull ? `Try out terakhir: ${lastFull.tot} / 550` : 'Peta 110 soal SKD'}</b><span class="small muted">${lastFull ? fTime(lastFull.t) : '100 menit · CAT BKN'}</span></figcaption>
-          ${cellsHTML(lastFull)}${cellsLegend(lastFull)}
-        </figure>
-      </div>
-      <div class="golden">
-        <section class="card" aria-labelledby="h-today">
-          <div class="today-h"><h2 id="h-today">To-do hari ini</h2><span class="small muted">${pd.d ? `${fDate(pd.d.date, true)}${pd.d.label ? ' · ' + esc(pd.d.label) : ''}` : ''}</span></div>
-          ${pd.note ? `<p class="small muted">${esc(pd.note)}</p>` : ''}
-          ${pd.d ? `<div class="progress" aria-label="${done} dari ${tot} selesai"><span style="width:${tot ? (done / tot) * 100 : 0}%"></span></div>
-          <p class="small muted" style="margin:6px 0 var(--sp1)">${done} dari ${tot} tugas selesai · ± ${pd.d.tasks.reduce((s, x) => s + (x.min || 0), 0)} menit</p>
-          <ul class="tasks">${pd.d.tasks.map(taskHTML).join('')}</ul>
-          <div class="row" style="margin-top:var(--sp1)"><button class="btn btn-ghost btn-s" data-act="copy-today">Salin to-do</button><a class="btn btn-ghost btn-s" href="#jadwal">Lihat jadwal lengkap</a></div>` : `<div class="empty">Tidak ada jadwal untuk hari ini.</div>`}
-        </section>
-        <aside class="stack-v">
-          <section class="card"><h3>Passing grade SKD 2026</h3>
-            ${last ? pgBars(last.sc, last.mode) + `<p class="small muted" style="margin:var(--sp1) 0 0">Dari ${MODE[last.mode].label.toLowerCase()} terakhir. Ambang ditandai garis hitam.</p>`
-              : `<p class="small muted">Kebutuhan umum: TWK ≥ 65, TIU ≥ 80, TKP ≥ 166 (total minimal 311 dari 550). Ketiganya wajib terpenuhi.</p><button class="btn btn-s" data-act="tryout-full">Ukur nilai awal</button>`}
+        <aside class="side">
+          <section class="card ringcard" aria-label="Progres hari ini">
+            <svg class="ring" viewBox="0 0 100 100" role="img" aria-label="${done} dari ${tot} tugas selesai"><circle class="bg" cx="50" cy="50" r="40"/><circle class="fg" cx="50" cy="50" r="40" stroke-dasharray="${C}" stroke-dashoffset="${C * (1 - frac)}"/><text x="50" y="58" text-anchor="middle">${done}/${tot}</text></svg>
+            <div><h3>Progres hari ini</h3><p>${ringMsg}</p></div>
           </section>
-          <section class="card"><h3>Tanggal penting</h3><ul class="dates">${DATES.map(([d, l, a, b]) => `<li class="${t >= a && t <= b ? 'is-now' : ''}"><b>${d}</b><span>${esc(l)}</span></li>`).join('')}</ul>
-            <p class="small muted" style="margin:var(--sp0) 0 0">Sumber: Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026. Jadwal dapat berubah.</p></section>
+          <div class="minis">
+            <div class="mini fire"><b>${ico('fire')}${st.n}</b><span>${st.n ? 'hari belajar beruntun' : 'mulai streak hari ini'}</span></div>
+            <div class="mini days"><b>${Math.max(0, toSkd)}</b><span>hari menuju SKD</span></div>
+          </div>
+          <section class="card"><h3>Skor vs passing grade</h3>
+            ${last ? pgBars(last.sc, last.mode) + `<p class="small muted" style="margin:var(--sp1) 0 0">Dari ${MODE[last.mode].label.toLowerCase()} terakhir. Garis hitam = ambang batas.</p>`
+              : `<p class="small muted">Ambang 2026: TWK 65, TIU 80, TKP 166. Ketiganya harus terpenuhi. Coba try out pertama untuk tahu posisimu sekarang.</p><button class="btn btn-s" data-act="tryout-full">Ukur nilai awal</button>`}
+          </section>
         </aside>
-      </div>
-      <section aria-labelledby="h-quick"><h2 id="h-quick" style="margin-bottom:var(--sp1)">Latihan cepat</h2>
-        <div class="quick">${SUBTES.map((s) => { const a = acc(s); return `<div class="card" style="--c:${COLOR[s]}"><span class="tag tag-${s}" style="align-self:flex-start">${s}</span><h3>${NAMA[s]}</h3>
-          <p>${s === 'TWK' ? `${BANK.TWK.length} soal bank · 8 materi` : s === 'TIU' ? `${BANK.TIU.length} soal verbal + soal numerik & figural yang dibuat otomatis` : `${BANK.TKP.length} soal · 6 aspek · skor 1–5`}</p>
-          <span class="big">${a == null ? '—' : a + '%'}</span><span class="small muted">${a == null ? 'belum ada data' : 'akurasi rata-rata'}</span>
-          <button class="btn btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s, sub: '', n: 10 }))}'>10 soal campuran</button></div>`; }).join('')}</div>
-        ${salahN ? `<p style="margin-top:var(--sp1)"><button class="btn btn-gold btn-s" data-go='{"t":"salah"}'>Ulangi ${salahN} soal yang pernah salah</button></p>` : ''}
       </section>
+      <section aria-labelledby="h-quick"><h2 id="h-quick" style="margin-bottom:var(--sp1)">Latihan cepat 10 soal</h2>
+        <div class="subjects">${SUBTES.map((s) => { const a = acc(s); return `<div class="subj" style="--c:${COLOR[s]};--cs:${SOFT[s]}"><span class="subj-ico">${ico(SUBJ_IC[s])}</span><h3>${NAMA[s]}</h3>
+          <p>${s === 'TWK' ? `${BANK.TWK.length} soal tentang Pancasila, UUD, NKRI, nasionalisme, integritas, bela negara, dan bahasa Indonesia.` : s === 'TIU' ? `${BANK.TIU.length} soal logika, ditambah soal hitungan dan gambar yang selalu baru.` : `${BANK.TKP.length} soal situasi kerja ASN dengan skor 1 sampai 5 di tiap pilihan.`}</p>
+          <div class="meter"><div class="progress"><span style="width:${a || 0}%"></span></div><b>${a == null ? 'Belum dicoba' : a + '%'}</b></div>
+          <button class="btn btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s, sub: '', n: 10 }))}'>Mulai latihan ${s}</button></div>`; }).join('')}</div>
+        ${salahN ? `<p style="margin-top:var(--sp2)"><button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi ${salahN} soal yang pernah salah</button></p>` : ''}
+      </section>
+      <div class="golden">
+        <figure class="card hero-fig">
+          <figcaption><b>${lastFull ? `Try out terakhir: ${lastFull.tot} dari 550` : 'Peta 110 soal SKD'}</b><span class="small muted">${lastFull ? fTime(lastFull.t) : '100 menit di komputer CAT'}</span></figcaption>
+          ${cellsHTML(lastFull)}${cellsLegend(lastFull)}
+          ${lastFull ? '' : '<p class="small muted" style="margin:var(--sp1) 0 0">Setelah try out penuh, kotak-kotak ini akan berwarna sesuai jawabanmu.</p>'}
+        </figure>
+        <section class="card"><h3>Tanggal penting</h3><ul class="dates">${DATES.map(([d, l, a, b]) => `<li class="${t >= a && t <= b ? 'is-now' : ''}"><b>${d}</b><span>${esc(l)}</span></li>`).join('')}</ul>
+          <p class="small muted" style="margin:var(--sp0) 0 0">Sumber: Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026. Jadwal dapat berubah, pantau SSCASN.</p></section>
+      </div>
     </div>`;
   }
 
@@ -299,7 +350,7 @@
       TKP: 'Setiap pilihan bernilai 1–5, kosong 0. Di SKD ada 45 soal dengan ambang 166 (rata-rata ±3,7 per soal). Jangan ada yang dikosongkan.',
     }[setup.s];
     v.innerHTML = `<div class="wrap">
-      <div><p class="kicker">Mode latihan · langsung dibahas</p><h1>Latihan per materi</h1></div>
+      <div class="page-h"><h1>Mau latihan apa?</h1><p class="sub">Pilih subtes dan materi. Setiap jawaban langsung dibahas.</p></div>
       <div class="golden">
         <section class="card">
           <div class="field"><span class="label">Subtes</span><div class="seg" role="group" aria-label="Pilih subtes">${SUBTES.map((s) => `<button data-act="set-s" data-v="${s}" aria-pressed="${setup.s === s}">${s}</button>`).join('')}</div></div>
@@ -313,16 +364,16 @@
   function practiceQ() {
     const q = P.qs[P.i], a = P.ans[P.i], answered = P.picked;
     return `<div class="sess">
-      <div class="sess-head"><button class="btn btn-ghost btn-s" data-act="quit-practice">← Keluar</button><div class="progress" aria-hidden="true"><span style="width:${(P.i / P.qs.length) * 100}%"></span></div><span class="small muted">${esc(P.title)}</span></div>
+      <div class="sess-head"><button class="btn btn-ghost btn-s" data-act="quit-practice">Keluar</button><div class="progress" aria-hidden="true"><span style="width:${(P.i / P.qs.length) * 100}%"></span></div><span class="small muted">${esc(P.title)}</span></div>
       <article class="qcard">${qBody(q, P.i + 1, P.qs.length)}${optsHTML(q, a, answered ? 'reveal' : 'answer')}${answered ? feedbackHTML(q, a) : ''}</article>
-      <div class="sess-foot">${answered ? `<button class="btn" data-act="next-practice" id="btn-next">${P.i + 1 < P.qs.length ? 'Soal berikutnya →' : 'Lihat ringkasan'}</button>` : `<span class="small muted">Pilih jawaban (bisa juga tekan A–E). Pembahasan langsung muncul.</span>`}</div>
+      <div class="sess-foot">${answered ? `<button class="btn" data-act="next-practice" id="btn-next">${P.i + 1 < P.qs.length ? 'Lanjut ke soal berikutnya' : 'Lihat hasil latihan'}</button>` : `<span class="hint">Pilih satu jawaban (atau tekan A–E). Pembahasannya langsung muncul.</span>`}</div>
     </div>`;
   }
   function practiceSummary() {
     const n = P.qs.length, sum = P.qs.reduce((s, q, i) => s + scoreOf(q, P.ans[i]), 0), max = n * 5;
     const right = P.qs.filter((q, i) => !isWrong(q, P.ans[i])).length;
     return `<div class="sess">
-      <p class="kicker">Ringkasan latihan · ${esc(P.title)}</p>
+      <div class="page-h"><h1>${right / n >= 0.8 ? 'Luar biasa!' : right / n >= 0.6 ? 'Bagus, tinggal sedikit lagi!' : 'Tetap semangat!'}</h1><p class="sub">${esc(P.title)}: ${right / n >= 0.8 ? 'kamu sudah menguasai materi ini.' : right / n >= 0.6 ? 'ulangi soal yang salah supaya makin mantap.' : 'baca pembahasannya pelan-pelan, lalu coba lagi.'}</p></div>
       <div class="score-hero"><div class="summary-big">${sum}<small> / ${max}</small></div><span class="status ${right / n >= 0.7 ? 'ok' : 'bad'}">${right} dari ${n} ${P.qs[0].s === 'TKP' ? 'bernilai ≥ 4' : 'benar'}</span></div>
       <div class="row" style="margin-bottom:var(--sp2)"><button class="btn" data-act="again-practice">Latihan lagi</button>${S.salah.length ? `<button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi soal salah</button>` : ''}<button class="btn btn-ghost" data-act="quit-practice">Selesai</button></div>
       <div class="revlist">${P.qs.map((q, i) => revItem(q, P.ans[i], i + 1)).join('')}</div></div>`;
@@ -333,6 +384,7 @@
     return `<details class="rev"><summary><span class="dot ${dot}">${no}</span><span class="rev-q">${esc(plain)}</span><span class="small muted">${flag ? '⚑ ragu · ' : ''}${q.s === 'TKP' ? `skor ${sc}` : sc ? '+5' : '0'}</span></summary>
       <div class="rev-body">${qBody(q, no, 0)}${optsHTML(q, a, 'reveal')}${feedbackHTML(q, a)}</div></details>`;
   }
+  let cheered = null;
   function pickPractice(i) {
     if (!P || P.picked || P.i >= P.qs.length) return;
     const q = P.qs[P.i]; P.ans[P.i] = i; P.picked = true;
@@ -340,6 +392,13 @@
     if (P.mode === 'salah' && !isWrong(q, i)) S.salah = S.salah.filter((x) => x.id !== q.id);
     save(); renderLatihan();
     const nb = $('#btn-next'); if (nb) nb.focus({ preventScroll: true });
+  }
+
+  function celebratePractice() {
+    if (!P || P.i < P.qs.length || cheered === P) return;
+    cheered = P;
+    const right = P.qs.filter((q, i) => !isWrong(q, P.ans[i])).length;
+    if (right / P.qs.length >= 0.8) setTimeout(confetti, 200);
   }
 
   /* =================== TRY OUT =================== */
@@ -367,9 +426,9 @@
     if (TV === 'review' && S.last) { v.innerHTML = reviewHTML(); return; }
     TV = 'intro';
     v.innerHTML = `<div class="wrap">
-      <div><p class="kicker">Simulasi CAT · skor sesuai ketentuan BKN</p><h1>Try out SKD</h1></div>
-      ${S.pending ? `<section class="card" style="border-left:4px solid var(--gold)"><h3>Try out sedang berjalan</h3><p class="muted">Sisa waktu ${mmss(S.pending.end - Date.now())}. ${S.pending.ans.filter((x) => x != null).length} dari ${S.pending.qs.length} soal sudah dijawab.</p><div class="row"><button class="btn" data-act="resume">Lanjutkan</button><button class="btn btn-ghost" data-act="abandon">Batalkan try out</button></div></section>` : ''}
-      <div class="modes">${['full', 'mini'].map((k) => { const m = MODE[k]; return `<section class="card mode"><h3>${m.label}</h3><p class="muted small">${k === 'full' ? 'Format resmi SKD: urutan TWK → TIU → TKP, boleh lompat soal dan menandai ragu-ragu.' : 'Separuh durasi untuk latihan di hari kerja. Ambang batas dihitung proporsional.'}</p>
+      <div class="page-h"><h1>Try out SKD</h1><p class="sub">Rasakan suasana ujian CAT: soal acak, timer berjalan, skor dihitung seperti aturan BKN.</p></div>
+      ${S.pending ? `<section class="card" style="border-left:4px solid var(--hl)"><h3>Try out sedang berjalan</h3><p class="muted">Sisa waktu ${mmss(S.pending.end - Date.now())}. ${S.pending.ans.filter((x) => x != null).length} dari ${S.pending.qs.length} soal sudah dijawab.</p><div class="row"><button class="btn" data-act="resume">Lanjutkan</button><button class="btn btn-ghost" data-act="abandon">Batalkan try out</button></div></section>` : ''}
+      <div class="modes">${['full', 'mini'].map((k) => { const m = MODE[k]; return `<section class="card mode${k === 'full' ? ' is-main' : ''}"><h3>${m.label}</h3><p class="muted small">${k === 'full' ? 'Format resmi SKD: urutan TWK → TIU → TKP, boleh lompat soal dan menandai ragu-ragu.' : 'Separuh durasi untuk latihan di hari kerja. Ambang batas dihitung proporsional.'}</p>
         <div class="facts"><div><b>${m.n.TWK + m.n.TIU + m.n.TKP}</b>soal</div><div><b>${m.min}</b>menit</div><div><b>${(m.n.TWK + m.n.TIU + m.n.TKP) * 5}</b>skor maks</div></div>
         <button class="btn ${k === 'mini' ? 'btn-ghost' : ''}" data-act="tryout-${k}" ${S.pending ? 'disabled' : ''}>Mulai ${m.label.toLowerCase()}</button></section>`; }).join('')}</div>
       <div class="golden">
@@ -394,14 +453,14 @@
     }).join('');
     return `<div class="wrap">
       <div class="exam-bar"><div class="exam-sec">${MODE[E.mode].label} · ${sec}<small>${answered} dari ${E.qs.length} dijawab</small></div>
-        <div class="timer" id="timer" aria-label="Sisa waktu">${mmss(E.end - Date.now())}</div>
+        <div class="timer" aria-label="Sisa waktu">${ico('timer')}<span id="timer">${mmss(E.end - Date.now())}</span></div>
         <button class="btn btn-ghost btn-s navtoggle" data-act="toggle-nav" aria-expanded="false">Nomor soal</button>
         <button class="btn btn-danger btn-s" data-act="finish">Selesai</button></div>
       <div class="golden">
-        <article class="qcard">${qBody(q, E.i + 1, E.qs.length, E.flag[E.i] ? '<span class="tag" style="background:var(--gold);color:#1d1600">Ragu-ragu</span>' : '')}${optsHTML(q, E.ans[E.i], 'exam')}
+        <article class="qcard">${qBody(q, E.i + 1, E.qs.length, E.flag[E.i] ? '<span class="tag" style="background:var(--hl);color:var(--hl-ink)">Ragu-ragu</span>' : '')}${optsHTML(q, E.ans[E.i], 'exam')}
           <div class="exam-foot"><button class="btn btn-ghost" data-act="prev" ${E.i === 0 ? 'disabled' : ''}>‹ <span class="lg">Sebelumnya</span><span class="sm">Kembali</span></button><button class="btn btn-ghost" data-act="ragu" aria-pressed="${E.flag[E.i]}">Ragu-ragu</button><button class="btn" data-act="next">${E.i + 1 < E.qs.length ? '<span class="lg">Simpan &amp; lanjut</span><span class="sm">Lanjut</span> ›' : 'Simpan'}</button></div></article>
         <aside class="card navpanel" id="navpanel" aria-label="Navigasi nomor soal">${groups}
-          <div class="legend"><span><i style="background:var(--ok)"></i>Dijawab</span><span><i style="background:var(--gold)"></i>Ragu-ragu</span><span><i style="border:1.5px solid var(--line-2)"></i>Belum</span></div></aside>
+          <div class="legend"><span><i style="background:var(--ok)"></i>Dijawab</span><span><i style="background:var(--hl)"></i>Ragu-ragu</span><span><i style="border:1.5px solid var(--line-2)"></i>Belum</span></div></aside>
       </div></div>`;
   }
   function startTimer() {
@@ -409,7 +468,7 @@
     const tick = () => {
       const E = S.pending; if (!E) return stopTimer();
       const rem = E.end - Date.now(), el = $('#timer');
-      if (el) { el.textContent = mmss(rem); el.classList.toggle('warn', rem < 5 * 60000); }
+      if (el) { el.textContent = mmss(rem); el.parentElement.classList.toggle('warn', rem < 5 * 60000); }
       if (rem <= 10 * 60000 && E.warn < 1) { E.warn = 1; save(); toast('Sisa waktu 10 menit'); }
       if (rem <= 5 * 60000 && E.warn < 2) { E.warn = 2; save(); toast('Sisa waktu 5 menit — pastikan tidak ada soal kosong'); }
     };
@@ -437,8 +496,15 @@
     S.pending = null; saveNow();
     TV = 'result'; forceTV = 'result'; document.body.classList.remove('exam');
     if (location.hash !== '#tryout') location.hash = '#tryout'; else { forceTV = null; render(); }
-    if (auto) toast('Waktu habis — jawaban otomatis dikumpulkan');
+    if (auto) toast('Waktu habis, jawaban otomatis dikumpulkan');
+    if (pass) setTimeout(confetti, 250);
     window.scrollTo(0, 0);
+  }
+  function delta() {
+    const H = S.hist, last = H[H.length - 1], prev = H.slice(0, -1).reverse().find((h) => h.mode === (last && last.mode));
+    if (!last || !prev) return '';
+    const d = last.tot - prev.tot;
+    return d > 0 ? `<span class="delta">Naik ${d} poin dari try out sebelumnya</span>` : d < 0 ? `<span class="status bad">Turun ${-d} poin dari sebelumnya</span>` : '';
   }
   function resultHTML() {
     const R = S.last, m = MODE[R.mode];
@@ -447,10 +513,10 @@
     const list = Object.values(rows).sort((a, b) => a.sc / a.max - b.sc / b.max);
     const fail = SUBTES.filter((s) => R.sc[s] < (R.mode === 'full' ? PG[s] : Math.ceil((PG[s] * m.n[s]) / MODE.full.n[s])));
     return `<div class="wrap">
-      <div><p class="kicker">Hasil ${m.label.toLowerCase()} · ${fTime(R.t)} · ${Math.round(R.dur / 60000)} menit</p><h1>${R.pass ? 'Semua ambang batas terlampaui.' : `Belum lolos ambang ${andList(fail)}.`}</h1></div>
+      <div class="page-h"><h1>${R.pass ? 'Selamat, semua ambang terlampaui!' : `Belum lolos ambang ${andList(fail)}. Ayo kejar!`}</h1><p class="sub">${m.label}, ${fTime(R.t)}, selesai dalam ${Math.round(R.dur / 60000)} menit.</p></div>
       <div class="golden">
         <section class="card">
-          <div class="score-hero"><div class="summary-big">${R.tot}<small> / ${(m.n.TWK + m.n.TIU + m.n.TKP) * 5}</small></div><span class="status ${R.pass ? 'ok' : 'bad'}">${R.pass ? '✓ Memenuhi passing grade' : '✗ Belum memenuhi passing grade'}</span></div>
+          <div class="score-hero"><div class="summary-big">${R.tot}<small> / ${(m.n.TWK + m.n.TIU + m.n.TKP) * 5}</small></div><span class="status ${R.pass ? 'ok' : 'bad'}">${R.pass ? 'Memenuhi passing grade' : 'Belum memenuhi passing grade'}</span>${delta()}</div>
           ${pgBars(R.sc, R.mode)}
           <p class="small muted" style="margin:var(--sp2) 0 0">Di SKD sebenarnya, peserta yang memenuhi ambang batas masih diperingkat (maksimal 3× kebutuhan jabatan), jadi targetkan skor setinggi mungkin, bukan sekadar lolos.</p>
           <div class="row" style="margin-top:var(--sp2)"><button class="btn" data-act="review">Lihat pembahasan</button><button class="btn btn-ghost" data-act="to-intro">Try out lagi</button>${S.salah.length ? `<button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi soal salah</button>` : ''}</div>
@@ -472,14 +538,14 @@
       const items = R.qs.slice(from, start).map((q, k) => (keep(q, from + k) ? revItem(q, R.ans[from + k], from + k + 1, R.flag[from + k]) : '')).join('');
       return items ? `<h2 style="margin:var(--sp2) 0 var(--sp1)"><span class="tag tag-${s}">${s}</span> ${NAMA[s]}</h2><div class="revlist">${items}</div>` : '';
     }).join('');
-    return `<div class="wrap"><div><p class="kicker">Pembahasan try out · ${fTime(R.t)}</p><h1>Pembahasan jawaban</h1></div>
-      <div class="toolbar"><div class="row">${Object.entries(F).map(([k, l]) => `<button class="chip" data-act="rev-filter" data-v="${k}" aria-pressed="${reviewFilter === k}">${l} <small>${cnt(k)}</small></button>`).join('')}</div><button class="btn btn-ghost btn-s" data-act="show-result">← Kembali ke hasil</button></div>
+    return `<div class="wrap"><div class="page-h"><h1>Pembahasan jawaban</h1><p class="sub">Try out ${fTime(R.t)}. Buka soal untuk melihat penjelasannya.</p></div>
+      <div class="toolbar"><div class="row">${Object.entries(F).map(([k, l]) => `<button class="chip" data-act="rev-filter" data-v="${k}" aria-pressed="${reviewFilter === k}">${l} <small>${cnt(k)}</small></button>`).join('')}</div><button class="btn btn-ghost btn-s" data-act="show-result">Kembali ke hasil</button></div>
       <div>${secs || '<div class="empty">Tidak ada soal untuk filter ini.</div>'}</div></div>`;
   }
   function updateRunbar() {
     const rb = $('#runbar'), on = S.pending && !(route() === 'tryout' && TV === 'exam');
     rb.hidden = !on;
-    if (on) rb.innerHTML = `<div class="wrap"><span>⏱ Try out berjalan · sisa ${mmss(S.pending.end - Date.now())}</span><a href="#tryout" data-act="resume">Kembali ke soal →</a></div>`;
+    if (on) rb.innerHTML = `<div class="wrap"><span>Try out masih berjalan, sisa ${mmss(S.pending.end - Date.now())}</span><a href="#tryout" data-act="resume">Kembali ke soal</a></div>`;
   }
 
   /* =================== JADWAL =================== */
@@ -502,18 +568,18 @@
       return `<section class="phase"><div class="phase-h"><span class="phase-n">Fase ${p.n}</span><h2>${esc(p.name)}</h2><p>${fDate(p.from)} – ${fDate(p.to)} · ${esc(p.goal)}</p></div>
         ${days.map((d) => { const c = doneCount(d), full = c === d.tasks.length; const cls = `${d.date === t ? ' is-today' : ''}${d.date < t && !full ? ' is-late' : ''}${full ? ' is-full' : ''}`; const dt = parseD(d.date);
           return `<article class="day${cls}" id="d-${d.date}"><div class="day-date"><span class="day-n">${dt.getDate()}</span><span class="day-m">${BLN[dt.getMonth()]}</span><span class="day-w">${HARI[dt.getDay()]}</span></div>
-          <div><div class="day-h">${d.date === t ? '<b>Hari ini</b>' : ''}${d.label ? `<b>${esc(d.label)}</b>` : ''}<span>${c}/${d.tasks.length} selesai · ± ${d.tasks.reduce((s, x) => s + (x.min || 0), 0)} menit</span></div><ul class="tasks">${d.tasks.map(taskHTML).join('')}</ul></div></article>`; }).join('')}</section>`;
+          <div><div class="day-h">${d.date === t ? '<b>Hari ini</b>' : ''}${d.label ? `<b>${esc(d.label)}</b>` : ''}<span>${c === d.tasks.length ? 'Beres semua' : `${c} dari ${d.tasks.length} selesai`}, sekitar ${d.tasks.reduce((s, x) => s + (x.min || 0), 0)} menit</span></div><ul class="tasks">${d.tasks.map(taskHTML).join('')}</ul></div></article>`; }).join('')}</section>`;
     }).join('');
     $('#v-jadwal').innerHTML = `<div class="wrap">
       <div class="golden">
-        <div><p class="kicker">1 Desember 2026 – 1 Februari 2027 · 9 minggu</p><h1>Jadwal belajar harian</h1><p class="lead">Empat fase menuju SKD 2–21 Februari 2027. Centang tugas yang selesai; tombol di tiap tugas langsung membuka latihan yang sesuai.</p></div>
-        <aside class="card"><div class="kpis"><div class="kpi"><b>${dn}/${all.length}</b><span>tugas selesai</span></div><div class="kpi"><b>${Math.max(0, diffDays(t, J.skd.start))}</b><span>hari menuju SKD</span></div><div class="kpi"><b>${S.hist.length}</b><span>try out dikerjakan</span></div><div class="kpi"><b style="color:${late ? 'var(--bad)' : 'inherit'}">${late}</b><span>hari belum tuntas</span></div></div>
-          <div class="progress" style="margin-top:var(--sp1)"><span style="width:${(dn / all.length) * 100}%"></span></div></aside>
+        <div class="page-h"><h1>Jadwal belajar harian</h1><p class="sub">9 minggu, 1 Desember 2026 sampai 1 Februari 2027. Centang yang sudah beres; tombol di tiap tugas langsung membuka latihannya.</p></div>
+        <aside class="card sumcard"><div class="kpis"><div class="kpi"><b>${dn}/${all.length}</b><span>tugas selesai</span></div><div class="kpi"><b>${Math.max(0, diffDays(t, J.skd.start))}</b><span>hari menuju SKD</span></div><div class="kpi"><b>${S.hist.length}</b><span>try out dikerjakan</span></div><div class="kpi"><b style="color:${late ? 'var(--bad)' : 'inherit'}">${late}</b><span>hari belum tuntas</span></div></div>
+          <div class="progress"><span style="width:${(dn / all.length) * 100}%"></span></div></aside>
       </div>
       <div class="toolbar"><div class="row" role="group" aria-label="Filter jadwal">${[['week', 'Minggu ini'], ['all', 'Semua 63 hari'], ['open', 'Belum tuntas']].map(([k, l]) => `<button class="chip" data-act="jfilter" data-v="${k}" aria-pressed="${jFilter === k}">${l}</button>`).join('')}</div>
-        <div class="row"><button class="btn btn-ghost btn-s" data-act="copy-today">Salin to-do hari ini</button><button class="btn btn-s" data-act="goto-today">Ke hari ini</button></div></div>
-      <div>${phases || '<div class="empty">Semua tugas sudah tuntas. Mantap!</div>'}</div>
-      <section class="card after"><h3>2–21 Februari 2027 · Pelaksanaan SKD</h3><p class="muted" style="margin:0">Tanggal dan sesi tiap peserta diumumkan 27 Januari – 1 Februari 2027 di SSCASN. Jika sesimu setelah 2 Februari, ulangi pola Fase 3 (try out selang sehari) sampai H-2, lalu H-1 istirahat. Hasil SKD diumumkan 1–7 Maret 2027.</p></section>
+        <div class="row"><button class="btn btn-ghost btn-s" data-act="copy-today">${ico('copy')}Salin to-do hari ini</button><button class="btn btn-s" data-act="goto-today">${ico('cal')}Ke hari ini</button></div></div>
+      <div>${phases || '<div class="empty">Semua tugas di sini sudah beres. Mantap!</div>'}</div>
+      <section class="card after"><h3>2–21 Februari 2027: hari H SKD</h3><p class="muted" style="margin:0">Tanggal dan sesi tiap peserta diumumkan 27 Januari – 1 Februari 2027 di SSCASN. Jika sesimu setelah 2 Februari, ulangi pola Fase 3 (try out selang sehari) sampai H-2, lalu H-1 istirahat. Hasil SKD diumumkan 1–7 Maret 2027.</p></section>
     </div>`;
   }
   function todayText() {
@@ -531,7 +597,7 @@
     const accRows = SUBTES.flatMap((s) => subsOf(s).map((sub) => { const st = S.stat[`${s}|${sub}`]; return { s, sub, p: st ? st[0] / st[1] : null, n: st ? st[2] : 0 }; }))
       .sort((a, b) => (a.p ?? 2) - (b.p ?? 2));
     $('#v-statistik').innerHTML = `<div class="wrap">
-      <div><p class="kicker">Tersimpan di browser ini</p><h1>Statistik & riwayat</h1></div>
+      <div class="page-h"><h1>Perkembanganmu</h1><p class="sub">Skor try out, materi yang masih lemah, dan riwayat belajar. Semua tersimpan di browser ini.</p></div>
       <div class="golden">
         <section class="card"><h2>Perkembangan skor try out</h2><p class="small muted">Skala 550 (try out mini dikali 2). Garis putus-putus = total ambang 311.</p>
           ${H.length ? '<div class="fig" id="chart"></div>' : '<div class="empty">Belum ada try out. Grafik muncul setelah try out pertama.</div>'}</section>
@@ -587,13 +653,21 @@
       ['ACLC KPK', 'https://aclc.kpk.go.id', 'Materi integritas, gratifikasi, dan antikorupsi.'],
       ['BNPT', 'https://www.bnpt.go.id', 'Informasi pencegahan radikalisme dan terorisme.'],
     ];
+    const VID = [
+      ['Privat Al Faiz', 'Pembahasan TWK, TIU, dan TKP dengan model soal terbaru. Situs bimbel: privatalfaiz.id'],
+      ['Fandy AP', 'Kuat untuk TKP: nilai dasar ASN dan kata kunci tiap aspek.'],
+      ['Dhedi R Ghazali', 'Pembahasan TWK yang panjang dan mendetail.'],
+      ['Viracun', 'Pembahasan TWK, TIU, TKP dengan penyampaian yang tenang.'],
+      ['BerASN', 'Materi SKD yang dibahas menyeluruh.'],
+      ['Sang Tutor', 'Pembahasan sederhana dan praktis untuk kesulitan yang sering muncul.'],
+    ];
     const KISI = [
       ['TWK', 'Nasionalisme, integritas, bela negara, empat konsensus kebangsaan (Pancasila, UUD NRI 1945, NKRI, Bhinneka Tunggal Ika), bahasa Indonesia', 30, 'Benar 5 · salah/kosong 0', '65 (maks 150)'],
       ['TIU', 'Verbal: silogisme, penalaran induktif, analitis · Numerik: berhitung, deret angka, perbandingan kuantitatif, soal cerita · Figural: serial, analogi, penalaran matriks', 35, 'Benar 5 · salah/kosong 0', '80 (maks 175)'],
       ['TKP', 'Pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme', 45, 'Skor 1–5 · kosong 0', '166 (maks 225)'],
     ];
     $('#v-sumber').innerHTML = `<div class="wrap">
-      <div><p class="kicker">Rujukan resmi · diperbarui 30 November 2026</p><h1>Kisi-kisi & sumber terpercaya</h1></div>
+      <div class="page-h"><h1>Kisi-kisi & sumber terpercaya</h1><p class="sub">Rujukan resmi per 30 November 2026, ditambah kanal video untuk belajar.</p></div>
       <div class="golden">
         <section class="card"><h2>Kisi-kisi SKD 2026</h2><p class="small muted">KepmenPANRB No. 674 Tahun 2026 tentang Mekanisme Seleksi Pengadaan PNS dan Nilai Ambang Batas SKD Tahun Anggaran 2026 (ditetapkan 20 November 2026).</p>
           <table class="stack"><thead><tr><th>Subtes</th><th>Materi</th><th class="num">Soal</th><th>Penilaian</th><th>Ambang</th></tr></thead><tbody>
@@ -602,6 +676,8 @@
         <aside class="card"><h3>Jadwal resmi seleksi</h3><ul class="dates">${DATES.map(([d, l]) => `<li><b>${d}</b><span>${esc(l)}</span></li>`).join('')}</ul><p class="small muted" style="margin:var(--sp0) 0 0">Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 (24 November 2026). Jadwal dapat berubah—pantau SSCASN.</p></aside>
       </div>
       <section><h2 style="margin-bottom:var(--sp1)">Sumber resmi untuk belajar</h2><div class="src">${SRC.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span><em>${u.replace('https://', '')}</em></a>`).join('')}</div></section>
+      <section><h2 style="margin-bottom:var(--sp0)">Belajar dari video</h2><p class="small muted" style="max-width:46em">Kanal YouTube pihak ketiga yang sering direkomendasikan media untuk persiapan SKD. Bukan sumber resmi: video lama bisa membahas format soal tahun sebelumnya (misalnya analogi verbal, yang tidak lagi tercantum di kisi-kisi 2026), jadi cocokkan selalu dengan kisi-kisi di atas.</p>
+        <div class="src">${VID.map(([n, d]) => `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(n + ' SKD CPNS')}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span><em>Cari di YouTube</em></a>`).join('')}</div></section>
       <section class="note"><h3 style="margin-bottom:var(--sp0)">Tentang soal di situs ini</h3><p>Semua soal ditulis orisinal mengikuti kisi-kisi resmi, bukan salinan soal BKN. Bank soal CAT BKN bersifat rahasia, jadi waspadai pihak yang menjual "bocoran soal" atau "jaminan lulus".</p><p>Pembahasan TWK merujuk teks UUD NRI 1945 dan undang-undang terkait. Skor TKP adalah penilaian pembuat soal berdasarkan prinsip umum TKP; kunci resmi BKN tidak dipublikasikan.</p></section>
     </div>`;
   }
@@ -620,7 +696,7 @@
     RENDER[r]();
     if (r !== lastRoute) window.scrollTo(0, 0);
     lastRoute = r;
-    updateRunbar();
+    updateRunbar(); updateStreak();
     document.title = { beranda: 'Latihan SKD CPNS 2026', latihan: 'Latihan · SKD CPNS 2026', tryout: 'Try Out · SKD CPNS 2026', jadwal: 'Jadwal · SKD CPNS 2026', statistik: 'Statistik · SKD CPNS 2026', sumber: 'Sumber · SKD CPNS 2026' }[r];
   }
   // satu detak global: perbarui bilah "try out berjalan" dan kumpulkan otomatis saat waktu habis
@@ -669,7 +745,7 @@
       case 'set-sub': setup.sub = v; renderLatihan(); break;
       case 'set-n': setup.n = +v; renderLatihan(); break;
       case 'start-practice': startPractice(setup.s, setup.sub, setup.n); break;
-      case 'next-practice': P.i++; P.picked = false; renderLatihan(); window.scrollTo(0, 0); break;
+      case 'next-practice': P.i++; P.picked = false; renderLatihan(); window.scrollTo(0, 0); celebratePractice(); break;
       case 'again-practice': { const c = P.cfg; if (c) startPractice(c.s, c.sub, c.n); else startSalah(); break; }
       case 'quit-practice': P = null; renderLatihan(); break;
       case 'jfilter': jFilter = v; renderJadwal(); break;
@@ -686,8 +762,10 @@
   document.addEventListener('change', async (e) => {
     const t = e.target;
     if (t.matches('[data-task]')) {
-      if (t.checked) S.done[t.dataset.task] = 1; else delete S.done[t.dataset.task];
-      save(); t.closest('.task').classList.toggle('is-done', t.checked);
+      if (t.checked) { S.done[t.dataset.task] = 1; markActive(); } else delete S.done[t.dataset.task];
+      save(); updateStreak();
+      const td = dayOf(todayStr());
+      if (t.checked && td && td.tasks.some((x) => x.id === t.dataset.task) && doneCount(td) === td.tasks.length) { confetti(); toast('To-do hari ini beres semua. Hebat!'); } t.closest('.task').classList.toggle('is-done', t.checked);
       const r = route(); if (r === 'beranda') renderBeranda(); else if (r === 'jadwal') { const y = window.scrollY; renderJadwal(); window.scrollTo(0, y); }
       const f = document.querySelector(`[data-task="${CSS.escape(t.dataset.task)}"]`); if (f) f.focus({ preventScroll: true });
     }
@@ -712,7 +790,7 @@
       else if (k === 'r') { e.preventDefault(); S.pending.flag[S.pending.i] = !S.pending.flag[S.pending.i]; save(); renderTryout(); }
     } else if (r === 'latihan' && P && P.i < P.qs.length) {
       if (!P.picked && idx >= 0 && idx < P.qs[P.i].o.length) { e.preventDefault(); pickPractice(idx); }
-      else if (P.picked && (k === 'enter' || k === 'arrowright') && e.target.tagName !== 'BUTTON') { e.preventDefault(); P.i++; P.picked = false; renderLatihan(); window.scrollTo(0, 0); }
+      else if (P.picked && (k === 'enter' || k === 'arrowright') && e.target.tagName !== 'BUTTON') { e.preventDefault(); P.i++; P.picked = false; renderLatihan(); window.scrollTo(0, 0); celebratePractice(); }
     }
   });
   // sinkron antar-tab
