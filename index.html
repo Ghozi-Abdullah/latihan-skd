@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Latihan SKD CPNS 2026</title>
+  <meta name="description" content="Latihan soal, try out CAT 110 soal, pembahasan jawaban, dan jadwal belajar harian SKD CPNS 2026 (TWK, TIU, TKP) sesuai KepmenPANRB 674/2026.">
+  <meta name="theme-color" content="#0a2c6b">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a2c6b'/%3E%3Crect x='0' y='0' width='64' height='8' fill='%23cf1b38'/%3E%3Cpath d='M18 34l9 9 19-21' fill='none' stroke='%23fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+  <!-- pola arsiran untuk soal figural -->
+  <svg width="0" height="0" style="position:absolute;color:var(--ink)" aria-hidden="true" focusable="false">
+    <defs>
+      <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="7" height="7" style="fill:var(--fig-bg)"/>
+        <line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="2.6"/>
+      </pattern>
+    </defs>
+  </svg>
+
+  <a class="skip" href="#main">Lewati ke konten</a>
+
+  <header class="top">
+    <div class="wrap top-in">
+      <a class="brand" href="#beranda" aria-label="Latihan SKD, ke beranda">
+        <svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#fff"/><rect width="64" height="9" rx="4" fill="#cf1b38"/><path d="M18 35l9 9 19-21" fill="none" stroke="#0a2c6b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span>Latihan SKD<small>CPNS 2026</small></span>
+      </a>
+      <nav class="nav" aria-label="Menu utama">
+        <a href="#beranda" data-r="beranda">Beranda</a>
+        <a href="#latihan" data-r="latihan">Latihan</a>
+        <a href="#tryout" data-r="tryout">Try Out</a>
+        <a href="#jadwal" data-r="jadwal">Jadwal</a>
+        <a href="#statistik" data-r="statistik">Statistik</a>
+        <a href="#sumber" data-r="sumber">Sumber</a>
+      </nav>
+    </div>
+    <div class="runbar" id="runbar" hidden></div>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <section class="view" id="v-beranda" hidden></section>
+    <section class="view" id="v-latihan" hidden></section>
+    <section class="view" id="v-tryout" hidden></section>
+    <section class="view" id="v-jadwal" hidden></section>
+    <section class="view" id="v-statistik" hidden></section>
+    <section class="view" id="v-sumber" hidden></section>
+    <noscript><div class="wrap"><p>Situs ini membutuhkan JavaScript untuk menjalankan latihan dan try out.</p></div></noscript>
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <span>Soal di situs ini orisinal untuk latihan, disusun mengikuti kisi-kisi KepmenPANRB No. 674 Tahun 2026. Bukan situs resmi BKN atau KemenPANRB.</span>
+      <span>Data jadwal per 30 November 2026 · selalu cek <a href="https://sscasn.bkn.go.id" target="_blank" rel="noopener">sscasn.bkn.go.id</a></span>
+    </div>
+  </footer>
+
+  <dialog id="dlg"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="assets/js/bank-twk.js"></script>
+  <script src="assets/js/bank-tiu.js"></script>
+  <script src="assets/js/bank-tkp.js"></script>
+  <script src="assets/js/generator.js"></script>
+  <script src="assets/js/jadwal.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
