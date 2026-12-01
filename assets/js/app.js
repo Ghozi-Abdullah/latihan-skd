@@ -302,10 +302,10 @@
         </aside>
       </section>
       <section aria-labelledby="h-quick"><h2 id="h-quick" style="margin-bottom:var(--sp1)">Latihan cepat 10 soal</h2>
-        <div class="subjects">${SUBTES.map((s) => { const a = acc(s); return `<div class="subj" style="--c:${COLOR[s]};--cs:${SOFT[s]}"><span class="subj-ico">${ico(SUBJ_IC[s])}</span><h3>${NAMA[s]}</h3>
+        <div class="subjects">${SUBTES.map((s) => { const a = acc(s); return `<div class="subj s-${s}"><span class="subj-ico">${ico(SUBJ_IC[s])}</span><h3>${NAMA[s]}</h3>
           <p>${s === 'TWK' ? `${BANK.TWK.length} soal tentang Pancasila, UUD, NKRI, nasionalisme, integritas, bela negara, dan bahasa Indonesia.` : s === 'TIU' ? `${BANK.TIU.length} soal logika, ditambah soal hitungan dan gambar yang selalu baru.` : `${BANK.TKP.length} soal situasi kerja ASN dengan skor 1 sampai 5 di tiap pilihan.`}</p>
           <div class="meter"><div class="progress"><span style="width:${a || 0}%"></span></div><b>${a == null ? 'Belum dicoba' : a + '%'}</b></div>
-          <button class="btn btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s, sub: '', n: 10 }))}'>Mulai latihan ${s}</button></div>`; }).join('')}</div>
+          <button class="btn btn-s btn-c" data-go='${esc(JSON.stringify({ t: 'latihan', s, sub: '', n: 10 }))}'>Mulai latihan ${s}</button></div>`; }).join('')}</div>
         ${salahN ? `<p style="margin-top:var(--sp2)"><button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi ${salahN} soal yang pernah salah</button></p>` : ''}
       </section>
       <div class="golden">
@@ -314,7 +314,7 @@
           ${cellsHTML(lastFull)}${cellsLegend(lastFull)}
           ${lastFull ? '' : '<p class="small muted" style="margin:var(--sp1) 0 0">Setelah try out penuh, kotak-kotak ini akan berwarna sesuai jawabanmu.</p>'}
         </figure>
-        <section class="card"><h3>Tanggal penting</h3><ul class="dates">${DATES.map(([d, l, a, b]) => `<li class="${t >= a && t <= b ? 'is-now' : ''}"><b>${d}</b><span>${esc(l)}</span></li>`).join('')}</ul>
+        <section class="card tint-purple"><h3>Tanggal penting</h3><ul class="dates">${DATES.map(([d, l, a, b]) => `<li class="${t >= a && t <= b ? 'is-now' : ''}"><b>${d}</b><span>${esc(l)}</span></li>`).join('')}</ul>
           <p class="small muted" style="margin:var(--sp0) 0 0">Sumber: Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026. Jadwal dapat berubah, pantau SSCASN.</p></section>
       </div>
     </div>`;
@@ -358,21 +358,41 @@
           <div class="field"><span class="label">Jumlah soal</span><div class="seg" role="group" aria-label="Jumlah soal">${[5, 10, 20, 30].map((n) => `<button data-act="set-n" data-v="${n}" aria-pressed="${setup.n === n}">${n}</button>`).join('')}</div></div>
           <div class="row" style="margin-top:var(--sp2)"><button class="btn" data-act="start-practice">Mulai latihan</button>${S.salah.length ? `<button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi ${S.salah.length} soal salah</button>` : ''}</div>
         </section>
-        <aside class="card"><h3>${NAMA[setup.s]}</h3><p class="small muted">${info}</p><span class="label">Akurasimu per materi</span><div class="acc">${accRows}</div></aside>
+        <aside class="card setup-side s-${setup.s}"><h3>${NAMA[setup.s]}</h3><p class="small muted">${info}</p><span class="label">Akurasimu per materi</span><div class="acc">${accRows}</div></aside>
       </div></div>`;
   }
   function practiceQ() {
     const q = P.qs[P.i], a = P.ans[P.i], answered = P.picked;
+    const doneN = P.picked ? P.i + 1 : P.i;
+    const okN = P.qs.slice(0, doneN).filter((x, i) => !isWrong(x, P.ans[i])).length;
+    const scoreNow = P.qs.slice(0, doneN).reduce((t, x, i) => t + scoreOf(x, P.ans[i]), 0);
+    const dots = P.qs.map((x, i) => {
+      let c = '';
+      if (i < doneN) { const sc = scoreOf(x, P.ans[i]); c = x.s === 'TKP' ? (sc >= 4 ? 'ok' : sc === 3 ? 'mid' : 'bad') : sc ? 'ok' : 'bad'; }
+      if (i === P.i) c += ' cur';
+      return `<span class="${c}">${i + 1}</span>`;
+    }).join('');
     return `<div class="sess">
-      <div class="sess-head"><button class="btn btn-ghost btn-s" data-act="quit-practice">Keluar</button><div class="progress" aria-hidden="true"><span style="width:${(P.i / P.qs.length) * 100}%"></span></div><span class="small muted">${esc(P.title)}</span></div>
-      <article class="qcard">${qBody(q, P.i + 1, P.qs.length)}${optsHTML(q, a, answered ? 'reveal' : 'answer')}${answered ? feedbackHTML(q, a) : ''}</article>
-      <div class="sess-foot">${answered ? `<button class="btn" data-act="next-practice" id="btn-next">${P.i + 1 < P.qs.length ? 'Lanjut ke soal berikutnya' : 'Lihat hasil latihan'}</button>` : `<span class="hint">Pilih satu jawaban (atau tekan A–E). Pembahasannya langsung muncul.</span>`}</div>
+      <div class="sess-head"><button class="btn btn-ghost btn-s" data-act="quit-practice">Keluar</button><div class="progress" aria-hidden="true"><span style="width:${(doneN / P.qs.length) * 100}%"></span></div><span class="small muted">${doneN} dari ${P.qs.length}</span></div>
+      <div class="sess-grid">
+        <div>
+          <article class="qcard">${qBody(q, P.i + 1, P.qs.length)}${optsHTML(q, a, answered ? 'reveal' : 'answer')}${answered ? feedbackHTML(q, a) : ''}</article>
+          <div class="sess-foot">${answered ? `<button class="btn" data-act="next-practice" id="btn-next">${P.i + 1 < P.qs.length ? 'Lanjut ke soal berikutnya' : 'Lihat hasil latihan'}</button>` : `<span class="hint">Pilih satu jawaban (atau tekan A–E). Pembahasannya langsung muncul.</span>`}</div>
+        </div>
+        <aside class="card sess-side" aria-label="Progres latihan">
+          <h3>${esc(P.title)}</h3>
+          <p class="small muted">${P.mode === 'salah' ? 'Soal yang dijawab benar akan dihapus dari daftar soal salah.' : 'Warna kotak menunjukkan hasil tiap soal.'}</p>
+          <div class="pdots">${dots}</div>
+          <div class="kpis"><div class="kpi"><b>${okN}/${doneN}</b><span>${q.s === 'TKP' ? 'bernilai ≥ 4' : 'jawaban benar'}</span></div><div class="kpi"><b>${scoreNow}</b><span>skor sementara</span></div></div>
+          <ul class="tips"><li>Tekan A–E untuk memilih jawaban.</li><li>Tekan Enter untuk lanjut setelah membaca pembahasan.</li>${q.s === 'TKP' ? '<li>Di TKP, pilih sikap yang solutif, taat aturan, dan mengutamakan kepentingan publik.</li>' : q.s === 'TIU' ? '<li>Di TIU, salah tidak mengurangi nilai. Jangan biarkan kosong saat ujian.</li>' : '<li>Di TWK, perhatikan kata BUKAN dan KECUALI di soal.</li>'}</ul>
+        </aside>
+      </div>
     </div>`;
   }
   function practiceSummary() {
     const n = P.qs.length, sum = P.qs.reduce((s, q, i) => s + scoreOf(q, P.ans[i]), 0), max = n * 5;
     const right = P.qs.filter((q, i) => !isWrong(q, P.ans[i])).length;
-    return `<div class="sess">
+    return `<div class="sess sess-summary">
       <div class="page-h"><h1>${right / n >= 0.8 ? 'Luar biasa!' : right / n >= 0.6 ? 'Bagus, tinggal sedikit lagi!' : 'Tetap semangat!'}</h1><p class="sub">${esc(P.title)}: ${right / n >= 0.8 ? 'kamu sudah menguasai materi ini.' : right / n >= 0.6 ? 'ulangi soal yang salah supaya makin mantap.' : 'baca pembahasannya pelan-pelan, lalu coba lagi.'}</p></div>
       <div class="score-hero"><div class="summary-big">${sum}<small> / ${max}</small></div><span class="status ${right / n >= 0.7 ? 'ok' : 'bad'}">${right} dari ${n} ${P.qs[0].s === 'TKP' ? 'bernilai ≥ 4' : 'benar'}</span></div>
       <div class="row" style="margin-bottom:var(--sp2)"><button class="btn" data-act="again-practice">Latihan lagi</button>${S.salah.length ? `<button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi soal salah</button>` : ''}<button class="btn btn-ghost" data-act="quit-practice">Selesai</button></div>
@@ -432,7 +452,7 @@
         <div class="facts"><div><b>${m.n.TWK + m.n.TIU + m.n.TKP}</b>soal</div><div><b>${m.min}</b>menit</div><div><b>${(m.n.TWK + m.n.TIU + m.n.TKP) * 5}</b>skor maks</div></div>
         <button class="btn ${k === 'mini' ? 'btn-ghost' : ''}" data-act="tryout-${k}" ${S.pending ? 'disabled' : ''}>Mulai ${m.label.toLowerCase()}</button></section>`; }).join('')}</div>
       <div class="golden">
-        <section class="card"><h3>Aturan & strategi</h3><ul class="rules">
+        <section class="card rules-card"><h3>Aturan & strategi</h3><ul class="rules">
           <li>TWK dan TIU: benar 5 poin, salah atau kosong 0 — tidak ada pengurangan nilai, jadi <b>jangan biarkan soal kosong</b>.</li>
           <li>TKP: setiap pilihan bernilai 1–5. Pilih sikap yang solutif, taat aturan, dan mengutamakan kepentingan publik.</li>
           <li>Lulus SKD (kebutuhan umum) bila TWK ≥ 65, TIU ≥ 80, dan TKP ≥ 166 — ketiganya, bukan total saja. Setelah itu peserta diperingkat maksimal 3× kebutuhan jabatan.</li>
@@ -524,7 +544,7 @@
         <figure class="card hero-fig"><figcaption><b>Peta jawaban</b><span class="small muted">${R.ans.filter((x) => x != null).length} dari ${R.qs.length} dijawab</span></figcaption>${cellsHTML(R)}${cellsLegend(R)}</figure>
       </div>
       <section class="card"><h2>Skor per materi</h2><p class="small muted">Diurutkan dari yang paling lemah. Tekan "Latih" untuk langsung berlatih materi itu.</p>
-        <div class="acc">${list.map((r) => `<div class="acc-row" style="--c:${COLOR[r.s]}"><span><span class="tag tag-${r.s}">${r.s}</span> ${esc(r.sub)}</span><div class="progress"><span style="width:${(r.sc / r.max) * 100}%"></span></div><b>${r.sc}/${r.max}</b><button class="btn btn-ghost btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s: r.s, sub: r.sub, n: 10 }))}'>Latih</button></div>`).join('')}</div></section>
+        <div class="acc two">${list.map((r) => `<div class="acc-row" style="--c:${COLOR[r.s]}"><span><span class="tag tag-${r.s}">${r.s}</span> ${esc(r.sub)}</span><div class="progress"><span style="width:${(r.sc / r.max) * 100}%"></span></div><b>${r.sc}/${r.max}</b><button class="btn btn-ghost btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s: r.s, sub: r.sub, n: 10 }))}'>Latih</button></div>`).join('')}</div></section>
     </div>`;
   }
   function reviewHTML() {
@@ -565,10 +585,10 @@
     const phases = J.phases.map((p) => {
       const days = J.days.filter((d) => d.phase === p.n && show(d));
       if (!days.length) return '';
-      return `<section class="phase"><div class="phase-h"><span class="phase-n">Fase ${p.n}</span><h2>${esc(p.name)}</h2><p>${fDate(p.from)} – ${fDate(p.to)} · ${esc(p.goal)}</p></div>
-        ${days.map((d) => { const c = doneCount(d), full = c === d.tasks.length; const cls = `${d.date === t ? ' is-today' : ''}${d.date < t && !full ? ' is-late' : ''}${full ? ' is-full' : ''}`; const dt = parseD(d.date);
+      return `<section class="phase" data-p="${p.n}"><div class="phase-h"><span class="phase-n">Fase ${p.n}</span><h2>${esc(p.name)}</h2><p>${fDate(p.from)} – ${fDate(p.to)} · ${esc(p.goal)}</p></div>
+        <div class="phase-days">${days.map((d) => { const c = doneCount(d), full = c === d.tasks.length; const cls = `${d.date === t ? ' is-today' : ''}${d.date < t && !full ? ' is-late' : ''}${full ? ' is-full' : ''}`; const dt = parseD(d.date);
           return `<article class="day${cls}" id="d-${d.date}"><div class="day-date"><span class="day-n">${dt.getDate()}</span><span class="day-m">${BLN[dt.getMonth()]}</span><span class="day-w">${HARI[dt.getDay()]}</span></div>
-          <div><div class="day-h">${d.date === t ? '<b>Hari ini</b>' : ''}${d.label ? `<b>${esc(d.label)}</b>` : ''}<span>${c === d.tasks.length ? 'Beres semua' : `${c} dari ${d.tasks.length} selesai`}, sekitar ${d.tasks.reduce((s, x) => s + (x.min || 0), 0)} menit</span></div><ul class="tasks">${d.tasks.map(taskHTML).join('')}</ul></div></article>`; }).join('')}</section>`;
+          <div><div class="day-h">${d.date === t ? '<b>Hari ini</b>' : ''}${d.label ? `<b>${esc(d.label)}</b>` : ''}<span>${c === d.tasks.length ? 'Beres semua' : `${c} dari ${d.tasks.length} selesai`}, sekitar ${d.tasks.reduce((s, x) => s + (x.min || 0), 0)} menit</span></div><ul class="tasks">${d.tasks.map(taskHTML).join('')}</ul></div></article>`; }).join('')}</div></section>`;
     }).join('');
     $('#v-jadwal').innerHTML = `<div class="wrap">
       <div class="golden">
@@ -609,7 +629,7 @@
           <p class="small muted" style="margin:var(--sp1) 0 0">Target realistis: total ≥ 400 dengan setiap subtes di atas ambang, karena peringkat menentukan siapa yang lanjut ke SKB.</p></aside>
       </div>
       <section class="card"><h2>Akurasi per materi</h2><p class="small muted">Dari semua latihan dan try out. Materi terlemah di atas.</p>
-        <div class="acc">${accRows.map((r) => `<div class="acc-row" style="--c:${COLOR[r.s]}"><span><span class="tag tag-${r.s}">${r.s}</span> ${esc(r.sub)}</span><div class="progress"><span style="width:${(r.p || 0) * 100}%"></span></div><b>${r.p == null ? '—' : Math.round(r.p * 100) + '%'}</b><button class="btn btn-ghost btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s: r.s, sub: r.sub, n: 10 }))}'>Latih</button></div>`).join('')}</div></section>
+        <div class="acc two">${accRows.map((r) => `<div class="acc-row" style="--c:${COLOR[r.s]}"><span><span class="tag tag-${r.s}">${r.s}</span> ${esc(r.sub)}</span><div class="progress"><span style="width:${(r.p || 0) * 100}%"></span></div><b>${r.p == null ? '—' : Math.round(r.p * 100) + '%'}</b><button class="btn btn-ghost btn-s" data-go='${esc(JSON.stringify({ t: 'latihan', s: r.s, sub: r.sub, n: 10 }))}'>Latih</button></div>`).join('')}</div></section>
       ${H.length ? `<section class="card"><h2>Riwayat try out</h2><div class="scroll"><table class="stack"><thead><tr><th>Waktu</th><th>Mode</th><th class="num">TWK</th><th class="num">TIU</th><th class="num">TKP</th><th class="num">Total</th><th>Status</th></tr></thead><tbody>
         ${H.slice().reverse().map((h) => `<tr><td data-l="Waktu">${fTime(h.t)}</td><td data-l="Mode">${h.mode === 'full' ? 'Penuh' : 'Mini'}</td><td class="num" data-l="TWK">${h.sc.TWK}</td><td class="num" data-l="TIU">${h.sc.TIU}</td><td class="num" data-l="TKP">${h.sc.TKP}</td><td class="num" data-l="Total"><b>${h.tot}</b></td><td data-l="Status">${h.pass ? '✓ Lolos ambang' : '✗ Belum'}</td></tr>`).join('')}</tbody></table></div></section>` : ''}
       <section class="card"><h2>Data progres</h2><p class="small muted">Progres hanya tersimpan di browser ini. Ekspor untuk cadangan atau untuk dipindahkan ke perangkat lain.</p>
@@ -677,7 +697,7 @@
       </div>
       <section><h2 style="margin-bottom:var(--sp1)">Sumber resmi untuk belajar</h2><div class="src">${SRC.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span><em>${u.replace('https://', '')}</em></a>`).join('')}</div></section>
       <section><h2 style="margin-bottom:var(--sp0)">Belajar dari video</h2><p class="small muted" style="max-width:46em">Kanal YouTube pihak ketiga yang sering direkomendasikan media untuk persiapan SKD. Bukan sumber resmi: video lama bisa membahas format soal tahun sebelumnya (misalnya analogi verbal, yang tidak lagi tercantum di kisi-kisi 2026), jadi cocokkan selalu dengan kisi-kisi di atas.</p>
-        <div class="src">${VID.map(([n, d]) => `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(n + ' SKD CPNS')}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span><em>Cari di YouTube</em></a>`).join('')}</div></section>
+        <div class="src vid">${VID.map(([n, d]) => `<a href="https://www.youtube.com/results?search_query=${encodeURIComponent(n + ' SKD CPNS')}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span><em>Cari di YouTube</em></a>`).join('')}</div></section>
       <section class="note"><h3 style="margin-bottom:var(--sp0)">Tentang soal di situs ini</h3><p>Semua soal ditulis orisinal mengikuti kisi-kisi resmi, bukan salinan soal BKN. Bank soal CAT BKN bersifat rahasia, jadi waspadai pihak yang menjual "bocoran soal" atau "jaminan lulus".</p><p>Pembahasan TWK merujuk teks UUD NRI 1945 dan undang-undang terkait. Skor TKP adalah penilaian pembuat soal berdasarkan prinsip umum TKP; kunci resmi BKN tidak dipublikasikan.</p></section>
     </div>`;
   }
@@ -692,6 +712,7 @@
     if (r === 'tryout' && lastRoute !== 'tryout') { TV = S.pending ? 'exam' : forceTV || 'intro'; forceTV = null; }
     if (r !== 'tryout') { document.body.classList.remove('exam'); stopTimer(); }
     ROUTES.forEach((k) => ($(`#v-${k}`).hidden = k !== r));
+    document.body.dataset.route = r;
     $$('.nav a').forEach((a) => (a.dataset.r === r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
     RENDER[r]();
     if (r !== lastRoute) window.scrollTo(0, 0);
