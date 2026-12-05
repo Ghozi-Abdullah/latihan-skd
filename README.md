@@ -99,7 +99,7 @@ python3 -m http.server 8000
 
 Fitur akun, admin, peringkat, dan tanding online memakai [Supabase](https://supabase.com) (paket gratis cukup). Lakukan sekali saja, sekitar 10 menit.
 
-1. **Buat proyek.** Daftar di supabase.com, lalu **New project**. Isi nama (misalnya `latihan-skd`), buat kata sandi database (simpan baik-baik, tidak dipakai di situs), pilih region **Southeast Asia (Singapore)**, lalu tunggu proyek siap.
+1. **Buat proyek.** Daftar di supabase.com (bisa lewat **Continue with GitHub**), buat organisasi dengan paket **Free**, lalu **New project**. Isi nama (misalnya `latihan-skd`), buat kata sandi database (simpan baik-baik, tidak dipakai di situs), dan pilih region **Asia-Pacific**. Di bagian *Data access*, **Enable Data API** wajib dicentang; dua opsi lainnya boleh dibiarkan kosong karena skrip di langkah 2 sudah mengatur izin dan RLS sendiri. *Connect GitHub* tidak perlu. Klik **Create new project**, lalu tunggu 1–2 menit.
 2. **Jalankan skrip database.** Buka **SQL Editor → New query**, tempel seluruh isi `supabase/setup.sql`, lalu klik **Run**. Harus muncul *Success*. Skrip ini aman dijalankan ulang bila nanti ada versi baru.
 3. **Matikan konfirmasi email.** Buka **Authentication → Sign In / Providers → Email**, matikan **Confirm email**, lalu **Save**. Pastikan **Allow new users to sign up** tetap menyala. Akun di situs ini hanya memakai username, jadi tidak ada email yang dikirim.
 4. **Biarkan realtime publik menyala.** Di **Realtime → Settings**, pastikan **Allow public access to channels** tetap *Enabled* (bawaannya memang begitu). Tanding online memakai saluran ini.
