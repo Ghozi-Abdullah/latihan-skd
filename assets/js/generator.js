@@ -345,7 +345,7 @@
       const ans = jam(Math.floor(meet / 60), meet % 60), o = [ans]; for (const a of alt) if (o.length < 5 && !o.includes(a)) o.push(a);
       let k = 15; while (o.length < 5) { const m = meet + k; const x = jam(Math.floor(m / 60), m % 60); if (!o.includes(x)) o.push(x); k += 15; }
       return Q('Soal Cerita', `Andi berangkat dari kantor pukul ${jam(h0, 0)} dengan kecepatan ${v1} km/jam. ${fmt(d)} jam kemudian, Doni menyusul melalui jalan yang sama dengan kecepatan ${v2} km/jam. Doni menyusul Andi pada pukul…`, o,
-        `Saat Doni berangkat, Andi sudah menempuh ${v1} × ${fmt(d)} = ${fmt(v1 * d)} km.\nSelisih kecepatan = ${v2} − ${v1} = ${v2 - v1} km/jam.\nWaktu menyusul = ${fmt(v1 * d)} : ${v2 - v1} = ${fmt(t)} jam setelah Doni berangkat.\nDoni berangkat pukul ${jam(Math.floor(start2 / 60), start2 % 60)}, jadi menyusul pukul ${ans}.`);
+        `Saat Doni berangkat, Andi sudah menempuh ${v1} × ${fmt(d)} = ${fmt(v1 * d)} km.\nSelisih kecepatan = ${v2} − ${v1} = ${v2 - v1} km/jam.\nWaktu menyusul = ${fmt(v1 * d)} : ${v2 - v1} = ${fmt(t)} jam setelah Doni berangkat.\nDoni berangkat pukul ${jam(Math.floor(start2 / 60), start2 % 60)}, jadi menyusul pukul ${ans}.`, { anim: { k: 'jalan', mode: 'susul', v1, v2, d, t, h0, a: 'Andi', b: 'Doni' } });
     }
     if (type === 'skala') {
       const S = pick([250000, 500000, 1000000, 1500000, 2000000]), cm = pick([2, 3, 4, 5, 6, 7.5, 8, 2.5, 3.5]), km = (cm * S) / 100000;
@@ -370,7 +370,7 @@
       const alt = [end + 30, end - 30, end + 60, end - 60, end + 15].map((m) => jam(Math.floor(m / 60), m % 60));
       const o = [ans]; for (const a of alt) if (o.length < 5 && !o.includes(a)) o.push(a);
       return Q('Soal Cerita', `Kota A dan B berjarak ${S} km. Dimas berangkat dari A menuju B dengan kecepatan ${v1} km/jam, dan pada saat yang sama Eko berangkat dari B menuju A dengan kecepatan ${v2} km/jam. Keduanya berangkat pukul ${jam(h0, 0)}. Pukul berapa mereka berpapasan?`, o,
-        `Saat berpapasan, jumlah jarak tempuh keduanya = jarak A–B.\nWaktu = jarak : (v₁ + v₂) = ${S} : (${v1} + ${v2}) = ${S} : ${v1 + v2} = ${fmt(t)} jam.\nPukul ${jam(h0, 0)} + ${fmt(t)} jam = pukul ${ans}.`);
+        `Saat berpapasan, jumlah jarak tempuh keduanya = jarak A–B.\nWaktu = jarak : (v₁ + v₂) = ${S} : (${v1} + ${v2}) = ${S} : ${v1 + v2} = ${fmt(t)} jam.\nPukul ${jam(h0, 0)} + ${fmt(t)} jam = pukul ${ans}.`, { anim: { k: 'jalan', mode: 'papasan', S, v1, v2, t, h0, a: 'Dimas', b: 'Eko' } });
     }
     if (type === 'kerja') {
       const [a, b] = pick([[6, 3], [12, 6], [10, 15], [20, 30], [12, 4], [18, 9], [24, 12], [15, 10], [30, 20], [36, 12], [28, 21], [40, 10]]);
@@ -506,7 +506,7 @@
       const c = [{ ...ans, rot: r0 + 3 * s }, { ...ans, rot: r0 + 5 * s }, { ...ans, rot: r0 - 4 * s }, { ...ans, rot: r0 + 4 * s + 180 }, { ...ans, f: f1 === f0 ? (f0 ? 0 : 2) : f1 }, { ...ans, rot: r0 + 3 * s, f: f1 }];
       if (CHIRAL.includes(sh)) c.unshift({ ...ans, m: 1 - m0 }, { ...ans, m: 1 - m0, rot: -(r0 + 4 * s) });
       p = `Setiap langkah, ${NAMA[sh]} diputar ${arah(s)}.` + (type === 'rotfill' ? `\nIsinya bergantian ${FILL[f0]}–${FILL[f1]}; gambar kelima kembali ${FILL[f0]}.` : `\nIsinya tetap ${FILL[f0]}.`) + `\nJadi gambar berikutnya diputar ${arah(s)} dari gambar keempat.` + (CHIRAL.includes(sh) ? `\nAwas jebakan: bentuk yang dicerminkan (terbalik kiri-kanan) tidak sama dengan bentuk yang diputar.` : '');
-      return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) } });
+      return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) }, anim: { k: 'fig', frames: items.concat([ans]) } });
     }
     if (type === 'dots') {
       const two = Math.random() < 0.6;
@@ -523,7 +523,7 @@
         : [{ sh: 'dotsq', p: [b0 + 3 * k] }, { sh: 'dotsq', p: [b0 + 5 * k] }, { sh: 'dotsq', p: [b0 - 4 * k] }, { sh: 'dotsq', p: [b0 + 4 * k + 1] }, { sh: 'dotsq', p: [b0 + 4 * k - 1] }];
       const lang = (x) => `${x} langkah`;
       p = `Bayangkan 8 posisi di keliling persegi: 4 pojok dan 4 titik tengah sisi. Satu langkah = pindah ke posisi berikutnya.\n• Titik hitam bergerak ${lang(k)} searah jarum jam setiap gambar.` + (two ? `\n• Titik putih bergerak ${lang(j)} berlawanan arah jarum jam setiap gambar.` : '') + `\nGambar kelima: titik hitam di ${POSN[mod8(b0 + 4 * k)]}` + (two ? `, titik putih di ${POSN[mod8(w0 - 4 * j)]}.` : '.') + `\nTips: lacak satu titik dulu sampai selesai, baru titik berikutnya.`;
-      return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) } });
+      return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) }, anim: { k: 'fig', frames: items.concat([ans]) } });
     }
     if (type === 'shapecycle') {
       const shs = []; while (shs.length < 3) { const x = pick(['circle', 'square', 'tri', 'star', 'hex', 'diamond']); if (!shs.includes(x)) shs.push(x); }
@@ -532,7 +532,7 @@
       ans = { sh: shs[5 % 3], rot: 0, f: fl[5 % 2], n: 1 };
       const c = [{ ...ans, f: fl[0] }, { ...ans, sh: shs[0] }, { ...ans, sh: shs[1], f: fl[1] }, { ...ans, sh: shs[0], f: fl[0] }, { ...ans, f: 3 - fl[0] - fl[1] }];
       p = `Ada dua pola sekaligus:\n• Bentuk berulang tiap 3 gambar: ${shs.map((x) => NAMA[x]).join(' → ')}.\n• Isi bergantian tiap 2 gambar: ${FILL[fl[0]]} → ${FILL[fl[1]]}.\nGambar keenam: bentuk ke-3 (${NAMA[shs[2]]}) dengan isi ${FILL[fl[1]]}.`;
-      return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) } });
+      return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) }, anim: { k: 'fig', frames: items.concat([ans]) } });
     }
     // count
     const sh = pick(['circle', 'square', 'star', 'tri', 'diamond']), f0 = pick([0, 2]), f1 = 2 - f0;
@@ -540,7 +540,7 @@
     ans = { sh, rot: 0, f: f0, n: 5 };
     const c = [{ ...ans, f: f1 }, { ...ans, n: 4 }, { ...ans, n: 4, f: f0 }, { ...ans, n: 3 }, { ...ans, sh: sh === 'circle' ? 'square' : 'circle' }];
     p = `Jumlah ${NAMA[sh]} bertambah satu setiap langkah (1, 2, 3, 4 → 5), dan isinya bergantian ${FILL[f0]}–${FILL[f1]}.\nGambar kelima: 5 ${NAMA[sh]} dengan isi ${FILL[f0]}.`;
-    return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) } });
+    return Q('Figural Serial', SERIAL_Q, uniqueOpts(ans, c), p, { fig: { type: 'seq', items: items.concat([null]) }, anim: { k: 'fig', frames: items.concat([ans]) } });
   }
 
   // Transformasi pada bidang gambar. Cermin: rot' = -rot (kiri-kanan) atau 180 - rot (atas-bawah), m dibalik.
@@ -568,7 +568,7 @@
     c.push(t1.f(C), C, { ...ans, rot: ans.rot + 180 }, { ...ans, f: 1 });
     if (t2) c.push(t2.f(C));
     const p = `Dari gambar pertama ke gambar kedua: ${t1.d}${t2 ? `, lalu ${t2.d}` : ''}.\nTerapkan perubahan yang sama pada gambar ketiga untuk mendapatkan jawabannya.` + (t1.g === 'mir' ? `\nAwas jebakan: hasil cermin berbeda dengan hasil putar. Bayangkan gambarnya dibalik seperti di depan cermin.` : `\nTips: cek satu atribut per langkah—arah, isi, lalu jumlah.`);
-    return Q('Figural Analogi', `Gambar pertama berhubungan dengan gambar kedua. Gambar ketiga berhubungan dengan gambar mana dengan cara yang sama?`, uniqueOpts(ans, c), p, { fig: { type: 'ana', items: [A, B, C, null] } });
+    return Q('Figural Analogi', `Gambar pertama berhubungan dengan gambar kedua. Gambar ketiga berhubungan dengan gambar mana dengan cara yang sama?`, uniqueOpts(ans, c), p, { fig: { type: 'ana', items: [A, B, C, null] }, anim: { k: 'ana', frames: [A, B, C, ans], d: t1.d + (t2 ? ', lalu ' + t2.d : '') } });
   }
 
   function figMatriks2() {
@@ -579,7 +579,7 @@
     const others = TRANS.filter((t) => t !== rowT && t.g !== 'extra');
     const c = [B, C, A, ...others.map((t) => colT.f(t.f(A))), { ...D, rot: D.rot + 180 }];
     const p = `Baca kotak dari dua arah:\n• Ke kanan (baris): gambar ${rowT.d}.\n• Ke bawah (kolom): ${colT.d.replace('jumlah bentuknya', 'jumlah bentuk')}.\nKotak kanan bawah menerima kedua perubahan sekaligus: terapkan aturan baris pada gambar di bawahnya, atau aturan kolom pada gambar di sampingnya—hasilnya sama.\nJebakan: pilihan yang hanya menerapkan salah satu aturan.`;
-    return Q('Penalaran Matriks', `Gambar manakah yang tepat untuk mengisi kotak bertanda tanya?`, uniqueOpts(D, c), p, { fig: { type: 'mat2', items: [A, B, C, null] } });
+    return Q('Penalaran Matriks', `Gambar manakah yang tepat untuk mengisi kotak bertanda tanya?`, uniqueOpts(D, c), p, { fig: { type: 'mat2', items: [A, B, C, null] }, anim: { k: 'mat2', frames: [A, B, C, D], row: rowT.d, col: colT.d } });
   }
   function figMatriks() {
     if (Math.random() < 0.3) return figMatriks2();
@@ -600,7 +600,7 @@
     else if (type === 'sum') p = `Di setiap baris, jumlah bentuk pada kolom ketiga = jumlah kolom pertama + kolom kedua (${SUMS[0].slice(0, 2).join(' + ')} = ${SUMS[0][2]}; ${SUMS[1].slice(0, 2).join(' + ')} = ${SUMS[1][2]}).\nBaris ketiga: ${SUMS[2][0]} + ${SUMS[2][1]} = ${SUMS[2][2]} ${NAMA[shs[2]]}, isi ${FILL[fl[0]]}.`;
     else p = `Bentuk ditentukan oleh kolom (kolom 3: ${NAMA[shs[2]]}). Isi dan jumlah ditentukan oleh baris (baris 3: ${FILL[fl[2]]}, 3 buah).\nJadi sel kanan bawah: 3 ${NAMA[shs[2]]} dengan isi ${FILL[fl[2]]}.`;
     const c = [{ ...ans, n: ans.n === 1 ? 2 : ans.n - 1 }, { ...ans, n: Math.min(5, ans.n + 1) }, { ...ans, sh: cell[7].sh }, { ...ans, f: (ans.f + 1) % 3 }, { ...ans, sh: cell[6].sh, f: (ans.f + 2) % 3 }, { ...ans, n: (ans.n % 3) + 1, f: (ans.f + 1) % 3 }];
-    return Q('Penalaran Matriks', `Gambar manakah yang tepat untuk mengisi kotak bertanda tanya?`, uniqueOpts(ans, c), p, { fig: { type: 'mat', items: cell.slice(0, 8).concat([null]) } });
+    return Q('Penalaran Matriks', `Gambar manakah yang tepat untuk mengisi kotak bertanda tanya?`, uniqueOpts(ans, c), p, { fig: { type: 'mat', items: cell.slice(0, 8).concat([null]) }, anim: { k: 'mat', cells: cell, rule: type } });
   }
 
   const MAKERS = { 'Deret Angka': deret, 'Berhitung': berhitung, 'Perbandingan Kuantitatif': perbandingan, 'Soal Cerita': soalCerita, 'Figural Serial': figSerial, 'Figural Analogi': figAnalogi, 'Penalaran Matriks': figMatriks };
@@ -611,5 +611,6 @@
     // dipakai generator-verbal.js untuk mendaftarkan tipe soal tambahan
     add(sub, fn) { MAKERS[sub] = fn; this.subs = Object.keys(MAKERS); },
     util: { R, pick, shuffle, fmt, Q },
+    key, norm,
   };
 })();

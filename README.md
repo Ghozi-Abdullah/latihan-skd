@@ -10,6 +10,7 @@ Semua berjalan di browser (HTML + CSS + JavaScript murni). Tidak perlu server, d
 |---|---|
 | **Beranda** | Hitung mundur ke SKD, to-do hari ini (bisa dicentang), peta 110 soal, passing grade, tanggal penting |
 | **Latihan** | Pilih subtes (TWK/TIU/TKP), materi, dan jumlah soal. Jawaban langsung dibahas. Ada mode "ulangi soal yang salah" |
+| **Arena** | Enam permainan belajar: Benar atau Bohong (fakta TWK dengan "kebohongan" yang nyaris sama), Kartu Kembar (memori pasangan fakta), Seberapa Yakin? (jawab lalu pasang tingkat keyakinan), Arena Eliminasi (lawan 5 rival, skor terendah tersingkir tiap babak), Tangga TKP (urutkan pilihan dari skor 5 ke 1), Kilat 60 (hitung cepat). Ada XP, level, lencana, dan jembatan keledai untuk setiap fakta |
 | **Try Out** | Simulasi CAT: 110 soal / 100 menit (atau mini 55 soal / 50 menit), panel nomor soal, tanda ragu-ragu, kumpul otomatis saat waktu habis, skor sesuai ketentuan BKN, pembahasan dengan filter salah/ragu/kosong |
 | **Jadwal** | Rencana 63 hari (1 Des 2026 – 1 Feb 2027) dalam 4 fase, 229 tugas harian dengan tombol langsung ke latihan yang sesuai, plus pengingat tahapan resmi (pendaftaran, sanggah, kartu ujian) |
 | **Statistik** | Grafik skor try out, akurasi per materi (terlemah di atas), riwayat, ekspor/impor progres |
@@ -23,6 +24,10 @@ Semua berjalan di browser (HTML + CSS + JavaScript murni). Tidak perlu server, d
   - Numerik: berhitung, deret angka (termasuk deret huruf, prima, +a/−b, dua suku kosong), perbandingan kuantitatif 5 pilihan (termasuk tiga data, soal bersyarat, dan jebakan domain), soal cerita.
   - Figural: serial (termasuk pencerminan dan titik yang bergerak di keliling persegi), analogi, penalaran matriks 3×3 dan 2×2.
 - TKP: 73 soal (pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan.
+
+**Animasi pembahasan.** Setelah menjawab di Latihan (dan di ulasan try out yang sudah selesai), tombol "Lihat animasi pembahasan" memutar ilustrasi langkah demi langkah: gambar yang berputar atau dicerminkan, titik yang berpindah, selisih deret yang muncul satu per satu, diagram himpunan untuk silogisme, rantai jika–maka, tabel kebenaran, susunan kursi dan meja bundar, mobil yang berpapasan, serta tangga skor TKP. Animasi tidak pernah muncul saat try out sedang berjalan.
+
+**Kartu fakta TWK** (`fakta-twk.js`): 73 fakta dalam 5 kelompok (pasal UUD, perumusan dasar negara, sejarah pergerakan, bela negara & ASN, kata baku). Tiap fakta punya pernyataan benar, versi "bohong" yang nyaris sama, dan cara mengingatnya. Fakta yang pernah salah dimunculkan lebih sering.
 
 **Kunci jawaban diperiksa mesin.** Silogisme diuji dengan diagram Venn dan tabel kebenaran. Soal analitis diuji dengan mencoba semua susunan yang mungkin. Perbandingan kuantitatif memastikan pilihan relasi khusus pasti salah, kecuali bila memang menjadi kunci. Soal yang kuncinya tidak tunggal dibuang dan dibuat ulang.
 
@@ -46,6 +51,9 @@ Semua soal ditulis orisinal mengikuti kisi-kisi, bukan salinan soal BKN.
 │       ├── bank-tkp.js     # bank soal TKP
 │       ├── generator.js    # generator soal TIU numerik & figural (SVG)
 │       ├── generator-verbal.js # generator silogisme & analitis (kunci diverifikasi)
+│       ├── fakta-twk.js    # kartu fakta TWK untuk permainan Arena
+│       ├── anim.js         # animasi pembahasan
+│       ├── arena.js        # halaman Arena (permainan belajar)
 │       ├── jadwal.js       # jadwal belajar harian
 │       └── app.js          # logika aplikasi
 └── README.md

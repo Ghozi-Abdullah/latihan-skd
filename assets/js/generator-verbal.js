@@ -99,7 +99,7 @@
       const prem = shuffle(tp.prem.map(sym)).map((s) => kal(s, T)).join('\n');
       const trapTxt = traps.length ? `\nJebakan: "${kal(traps[0], T).replace(/\.$/, '')}" — ${tp.jeb}.` : '';
       const p = tp.why(T) + trapTxt + `\nIngat: pilih yang PASTI benar dari premis saja, jangan tambahkan pengetahuan atau asumsi di luar soal.`;
-      return Q('Silogisme', `${prem}\nKesimpulan yang pasti benar adalah…`, opts, p);
+      return Q('Silogisme', `${prem}\nKesimpulan yang pasti benar adalah…`, opts, p, { anim: { k: 'venn', tpl: KAT.indexOf(tp), T, prem: tp.prem.map((x) => kal(x, T)), ans: ansTxt } });
     }
     return silProposisi();
   }
@@ -139,25 +139,30 @@
       const type = pick(['ponens3', 'tollens3', 'atau', 'konsekuen', 'anteseden', 'campur', 'ingkaranJika', 'ingkaranSemua', 'kontrapos']);
       const C = pick(RANTAI), [p, q, r] = C, P = V(0), Qv = V(1), Rv = V(2);
       const jika = (a, b) => `Jika ${a}, maka ${b}.`;
-      let out = null;
+      let out = null, an = null;
       if (type === 'ponens3') {
+        an = { k: 'chain', mode: 'ponens', nodes: [p, q, r] };
         out = propQ(3, [IMP(P, Qv), IMP(Qv, Rv), P], cap(jika(p[0], q[0])) + '\n' + cap(jika(q[0], r[0])) + '\n' + cap(p[0]) + '.',
           [{ t: `${r[0]}.`, f: Rv }, { t: `${r[1]}.`, f: N(Rv) }, { t: `${q[0]}, tetapi ${r[1]}.`, f: AND(Qv, N(Rv)) }, { t: `jika ${r[0]}, maka ${p[0]}.`, f: IMP(Rv, P) }, { t: 'tidak dapat dipastikan.', f: null }].slice(0, 4).concat([{ t: `${p[1]}.`, f: N(P) }]),
           `Rantai jika–maka: ${p[0]} → ${q[0]} → ${r[0]} (silogisme hipotetis).\nKarena ${p[0]} terjadi, maka ${q[0]}, lalu ${r[0]} (modus ponens).\nJebakan: "jika ${r[0]}, maka ${p[0]}" adalah konvers — arah jika–maka tidak boleh dibalik.`);
       } else if (type === 'tollens3') {
+        an = { k: 'chain', mode: 'tollens', nodes: [p, q, r] };
         out = propQ(3, [IMP(P, Qv), IMP(Qv, Rv), N(Rv)], cap(jika(p[0], q[0])) + '\n' + cap(jika(q[0], r[0])) + '\n' + cap(r[1]) + '.',
           [{ t: `${p[1]}.`, f: N(P) }, { t: `${p[0]}.`, f: P }, { t: `${q[0]}.`, f: Qv }, { t: `${p[0]}, tetapi ${q[1]}.`, f: AND(P, N(Qv)) }, { t: `jika ${q[0]}, maka ${p[0]}.`, f: IMP(Qv, P) }],
           `Rantai: ${p[0]} → ${q[0]} → ${r[0]}, sehingga jika ${p[0]} maka ${r[0]}.\nDiketahui ${r[1]}. Dengan modus tollens (jika p maka r; bukan r; jadi bukan p): ${p[1]}.\nJebakan: "jika ${q[0]}, maka ${p[0]}" adalah konvers dan tidak dijamin premis.`);
       } else if (type === 'atau') {
         const [a, b] = pick(ATAU), A = V(0), B = V(1);
+        an = { k: 'chain', mode: 'atau', nodes: [a, b] };
         out = propQ(3, [OR(A, B), N(A)], `${cap(a[0])} atau ${b[0]}.\n${cap(a[1])}.`,
           [{ t: `${b[0]}.`, f: B }, { t: `${b[1]}.`, f: N(B) }, { t: `${a[0]}.`, f: A }, { t: `${a[0]} dan ${b[0]}.`, f: AND(A, B) }, { t: `tidak dapat dipastikan.`, f: null }].slice(0, 4).concat([{ t: `${a[1]} dan ${b[1]}.`, f: AND(N(A), N(B)) }]),
           `Silogisme disjungtif: "p atau q" dan "bukan p", maka pasti q.\nKarena ${a[1]}, satu-satunya kemungkinan adalah ${b[0]}.\nJebakan: menjawab "tidak dapat dipastikan" — padahal pilihan "atau" sudah tinggal satu.`);
       } else if (type === 'konsekuen') {
+        an = { k: 'chain', mode: 'konsekuen', nodes: [p, q] };
         out = propQ(3, [IMP(P, Qv), Qv], cap(jika(p[0], q[0])) + '\n' + cap(q[0]) + '.',
           [{ t: `tidak dapat dipastikan apakah ${p[0]}.`, f: null }, { t: `${p[0]}.`, f: P }, { t: `${p[1]}.`, f: N(P) }, { t: `${q[1]}.`, f: N(Qv) }, { t: `jika ${q[0]}, maka ${p[0]}.`, f: IMP(Qv, P) }],
           `Premis: jika ${p[0]}, maka ${q[0]}. Diketahui ${q[0]}.\nMenyimpulkan "${p[0]}" adalah kesalahan "membenarkan konsekuen": ${q[0]} bisa saja terjadi karena sebab lain.\nJadi status "${p[0]}" tidak dapat dipastikan.`);
       } else if (type === 'anteseden') {
+        an = { k: 'chain', mode: 'anteseden', nodes: [p, q] };
         out = propQ(3, [IMP(P, Qv), N(P)], cap(jika(p[0], q[0])) + '\n' + cap(p[1]) + '.',
           [{ t: `tidak dapat dipastikan apakah ${q[0]}.`, f: null }, { t: `${q[1]}.`, f: N(Qv) }, { t: `${q[0]}.`, f: Qv }, { t: `${p[0]}.`, f: P }, { t: `jika ${q[1]}, maka ${p[0]}.`, f: IMP(N(Qv), P) }],
           `Premis: jika ${p[0]}, maka ${q[0]}. Diketahui ${p[1]}.\nMenyimpulkan "${q[1]}" adalah kesalahan "menyangkal anteseden": premis tidak mengatakan apa pun tentang keadaan ketika ${p[1]}.\nJadi status "${q[0]}" tidak dapat dipastikan.`);
@@ -168,10 +173,12 @@
           { s1: 'Semua peserta yang hadir di setiap sesi mendapat sertifikat pelatihan.', s2: 'Setiap pemegang sertifikat pelatihan dapat mendaftar program lanjutan.', p: ['{N} hadir di setiap sesi', '{N} tidak hadir di setiap sesi'], q: ['{N} mendapat sertifikat pelatihan', '{N} tidak mendapat sertifikat pelatihan'], r: ['{N} dapat mendaftar program lanjutan', '{N} tidak dapat mendaftar program lanjutan'], x: '{N} tidak pernah hadir sama sekali' },
         ]);
         const nm = pick(['Budi', 'Rina', 'Yoga', 'Laras', 'Hendra', 'Tika']), f = (s) => s.replace('{N}', nm), X = V(3);
+        an = { k: 'chain', mode: 'tollens', nodes: [K.p.map(f), K.q.map(f), K.r.map(f)] };
         out = propQ(4, [IMP(P, Qv), IMP(Qv, Rv), N(Rv)], `${K.s1}\n${K.s2}\n${cap(f(K.r[1]))}.`,
           [{ t: `${f(K.p[1])}.`, f: N(P) }, { t: `${f(K.x)}.`, f: X }, { t: `${f(K.q[0])}.`, f: Qv }, { t: `${f(K.p[0])}.`, f: P }, { t: `tidak dapat dipastikan.`, f: null }].slice(0, 4).concat([{ t: `${f(K.q[0])}, tetapi ${f(K.p[1]).replace(nm + ' ', '')}.`, f: AND(Qv, N(P)) }]),
           `Rantai: ${f(K.p[0])} → ${f(K.q[0])} → ${f(K.r[0])}.\nKarena ${f(K.r[1])}, dengan modus tollens ${f(K.q[1])}, dan akhirnya ${f(K.p[1])}.\nJebakan: "${f(K.x)}" terdengar mirip, tetapi menambah informasi yang tidak ada di premis. Premis hanya menjamin syaratnya tidak terpenuhi, bukan alasan di baliknya.`);
       } else if (type === 'ingkaranJika') {
+        an = { k: 'tabel', mode: 'ingkaran', p, q };
         out = propQ(2, [], `Pernyataan: "Jika ${p[0]}, maka ${q[0]}."`,
           [{ t: `${p[0]}, tetapi ${q[1]}.`, f: null }, { t: `jika ${p[0]}, maka ${q[1]}.`, f: null }, { t: `jika ${p[1]}, maka ${q[1]}.`, f: null }, { t: `${p[1]} dan ${q[0]}.`, f: null }, { t: `jika ${q[0]}, maka ${p[0]}.`, f: null }],
           `Ingkaran "jika p maka q" adalah "p dan bukan q", karena implikasi hanya salah ketika p terjadi tetapi q tidak.\nJadi ingkarannya: ${p[0]}, tetapi ${q[1]}.\nJebakan: "jika p maka bukan q" masih berbentuk jika–maka, bukan ingkaran.`, 'Ingkaran dari pernyataan tersebut adalah…');
@@ -180,6 +187,7 @@
           if (!equiv(2, fs[0], target) || fs.slice(1).some((g) => equiv(2, g, target))) out = null;
         }
       } else if (type === 'kontrapos') {
+        an = { k: 'tabel', mode: 'kontrapos', p, q };
         out = propQ(2, [], `Pernyataan: "Jika ${p[0]}, maka ${q[0]}."`,
           [{ t: `jika ${q[1]}, maka ${p[1]}.`, f: null }, { t: `jika ${q[0]}, maka ${p[0]}.`, f: null }, { t: `jika ${p[1]}, maka ${q[1]}.`, f: null }, { t: `${p[0]} dan ${q[1]}.`, f: null }, { t: `jika ${p[0]}, maka ${q[1]}.`, f: null }],
           `Pernyataan "jika p maka q" setara (ekuivalen) dengan kontraposisinya: "jika bukan q, maka bukan p".\nJadi: jika ${q[1]}, maka ${p[1]}.\nJebakan: konvers ("jika q maka p") dan invers ("jika bukan p maka bukan q") tidak setara.`, 'Pernyataan yang setara (ekuivalen) dengan pernyataan tersebut adalah…');
@@ -196,7 +204,7 @@
         // verifikasi: negasi all(0,1) = somenot(0,1); "semua tidak" = no(0,1) tidak setara
         if (!entails(2, [S('somenot', 0, 1)], S('somenot', 0, 1), false) || entails(2, [S('somenot', 0, 1)], S('no', 0, 1), true)) out = null;
       }
-      if (out) return out;
+      if (out) { if (an) out.anim = an; return out; }
     }
     return silKategoris();
   }
@@ -284,7 +292,9 @@
         ? `Satu-satunya susunan yang memenuhi semua syarat: ${sc.arr(row(sols[0]))}.\nJadi ${sc.seatName(k)}: ${names[target]}.`
         : `Ada ${sols.length} susunan yang memenuhi semua syarat:\n${sols.slice(0, 4).map((P) => '• ' + sc.arr(row(P))).join('\n')}\nPada semua susunan itu, ${sc.seatName(k)} selalu ${names[target]}. Jadi jawabannya pasti ${names[target]}.`;
       p += scK === 'baris' ? `\nJebakan umum: "tepat di sebelah kanan" berbeda dengan "di sebelah kanan (tidak harus bersebelahan)"; jangan lupa cek syarat kursi ujung.` : `\nJebakan umum: "tepat setelah" berbeda dengan "setelah (tidak harus tepat)"; jangan lupa cek syarat urutan pertama dan terakhir.`;
-      return Q('Analitis', `${sc.intro(n, names.join(', ').replace(/, ([^,]+)$/, ', dan $1'))}\n${used.map((c) => '• ' + c.txt).join('\n')}\n${sc.who(k)}`, opts, p);
+      const pairT = ['r1', 'r', 'adj', 'nadj', 'gap'];
+      return Q('Analitis', `${sc.intro(n, names.join(', ').replace(/, ([^,]+)$/, ', dan $1'))}\n${used.map((c) => '• ' + c.txt).join('\n')}\n${sc.who(k)}`, opts, p,
+        { anim: { k: 'seat', lay: scK, n, row: row(sols[0]), nsol: sols.length, seat: k, ans: names[target], clues: used.map((c) => ({ txt: c.txt, who: [names[c.a]].concat(pairT.includes(c.type) ? [names[c.b]] : []), at: c.type === 'at' || c.type === 'nat' ? c.b : null })) } });
     }
     return analitisBundar();
   }
@@ -321,7 +331,9 @@
       const p = `Semua orang menghadap ke tengah meja. Karena itu, "kanan" seseorang adalah arah berlawanan jarum jam (dilihat dari atas), dan "kiri" adalah arah searah jarum jam.\n` +
         (sols.length === 1 ? `Susunan yang memenuhi semua syarat (searah jarum jam mulai dari ${names[X]}): ${ring(sols[0])}.` : `Ada ${sols.length} susunan yang memenuhi syarat, misalnya (searah jarum jam mulai dari ${names[X]}):\n${sols.slice(0, 3).map((P) => '• ' + ring(P)).join('\n')}\nPada semua susunan, jawabannya tetap sama.`) +
         `\nJadi yang duduk ${qt === 'hadap' ? 'berhadapan dengan' : `tepat di sebelah ${qt}`} ${names[X]} adalah ${names[target]}.\nJebakan: membayangkan kanan–kiri dari sudut pandang kita yang melihat gambar, bukan dari orang yang duduk menghadap meja.`;
-      return Q('Analitis', `Enam orang—${names.join(', ').replace(/, ([^,]+)$/, ', dan $1')}—duduk mengelilingi meja bundar dengan jarak sama, semuanya menghadap ke tengah meja.\n${shuffle(used).map((c) => '• ' + c.txt).join('\n')}\n${qtxt}`, opts, p);
+      const usedS = shuffle(used), seatOf = []; sols[0].forEach((pp, i) => (seatOf[pp] = names[i]));
+      return Q('Analitis', `Enam orang—${names.join(', ').replace(/, ([^,]+)$/, ', dan $1')}—duduk mengelilingi meja bundar dengan jarak sama, semuanya menghadap ke tengah meja.\n${usedS.map((c) => '• ' + c.txt).join('\n')}\n${qtxt}`, opts, p,
+        { anim: { k: 'round', ring: seatOf, nsol: sols.length, X: names[X], ans: names[target], qt, clues: usedS.map((c) => ({ txt: c.txt, who: [names[c.a], names[c.b]] })) } });
     }
     return analitisLinear();
   }

@@ -36,7 +36,7 @@
 
   /* ---------- penyimpanan ---------- */
   const KEY = 'skd-cpns-2026-v1';
-  const blank = () => ({ done: {}, hist: [], stat: {}, salah: [], pending: null, last: null, act: {} });
+  const blank = () => ({ done: {}, hist: [], stat: {}, salah: [], pending: null, last: null, act: {}, arena: {} });
   let S = (() => { try { const r = localStorage.getItem(KEY); if (r) return Object.assign(blank(), JSON.parse(r)); } catch (e) { /* abaikan */ } return blank(); })();
   let saveT = 0, warnedStore = false;
   function saveNow() {
@@ -103,6 +103,8 @@
     cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8.5 3v4M15.5 3v4"/>',
   };
   const ico = (k) => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  IC.play = '<path d="M8 5.5v13l10.5-6.5z"/>';
+  IC.game = '<rect x="2.5" y="7" width="19" height="11" rx="5.5"/><path d="M7.5 10.5v4M5.5 12.5h4"/><circle cx="15.5" cy="11.5" r="1"/><circle cx="17.5" cy="13.5" r="1"/>';
   const SUBJ_IC = { TWK: 'flag', TIU: 'bulb', TKP: 'heart' };
   const SOFT = { TWK: 'var(--twk-soft)', TIU: 'var(--tiu-soft)', TKP: 'var(--tkp-soft)' };
   const pickOne = (a) => a[Math.floor(Math.random() * a.length)];
@@ -138,7 +140,7 @@
       ? q.o.map(([t, sc]) => ({ t, sc }))
       : q.o.map((x, i) => Object.assign(typeof x === 'string' ? { t: x } : { fig: x.fig }, { ok: i === q.a }));
     if (!q.fixed) o = shuffle(o);
-    return { id: q.id, s, sub: q.sub, q: q.q, fig: q.fig || null, o, p: q.p, fixed: !!q.fixed };
+    return { id: q.id, s, sub: q.sub, q: q.q, fig: q.fig || null, o, p: q.p, fixed: !!q.fixed, anim: q.anim || null };
   }
   const bySub = (arr) => arr.reduce((m, q) => ((m[q.sub] = m[q.sub] || []).push(q), m), {});
   const subsOf = (s) => (s === 'TIU' ? Object.keys(TIU_W) : uniq(BANK[s].map((q) => q.sub)));
@@ -208,7 +210,14 @@
     if (q.s === 'TKP') { cls = sc >= 4 ? 'ok' : 'bad'; v = pick == null ? 'Tidak dijawab, skor 0' : sc === 5 ? 'Pilihan terbaik! Skor 5' : sc === 4 ? 'Bagus, skor 4. Ada yang lebih tepat.' : `Skor ${sc}. Lihat pilihan bernilai 5.`; }
     else { cls = sc ? 'ok' : 'bad'; v = pick == null ? 'Tidak dijawab, 0 poin' : sc ? `${pickOne(CHEER_OK)} +5` : pickOne(CHEER_NO); }
     const kunci = q.s === 'TKP' ? `Jawaban bernilai 5: <b>${L[bi]}</b>` : `Jawaban benar: <b>${L[bi]}</b>`;
-    return `<div class="feedback ${cls}"><div class="verdict"><span class="badge">${ico(cls === 'ok' ? 'check' : 'x')}</span>${v}</div><p class="kunci">${kunci}</p><p class="pemb">${md(q.p)}</p></div>`;
+    return `<div class="feedback ${cls}"><div class="verdict"><span class="badge">${ico(cls === 'ok' ? 'check' : 'x')}</span>${v}</div><p class="kunci">${kunci}</p><p class="pemb">${md(q.p)}</p>${animBtn(q)}</div>`;
+  }
+  // Animasi pembahasan (anim.js). Hanya muncul di pembahasan, tidak pernah saat try out berjalan.
+  const AQ = new Map(); let aqN = 0;
+  function animBtn(q) {
+    if (!window.ANIM || !window.ANIM.has(q)) return '';
+    const k = 'aq' + ++aqN; AQ.set(k, q); if (AQ.size > 300) AQ.delete(AQ.keys().next().value);
+    return `<div class="anim-wrap"><button class="btn btn-s anim-btn" data-act="anim" data-aq="${k}">${ico('play')}Lihat animasi pembahasan</button><div class="anim-box" hidden></div></div>`;
   }
   function qBody(q, no, total, extra = '') {
     return `<div class="qmeta"><span class="qno">Soal ${no}${total ? ` dari ${total}` : ''}</span><span class="tag tag-${q.s}">${q.s}</span><span>${esc(q.sub)}</span>${extra}</div>
@@ -729,14 +738,15 @@
   }
 
   /* =================== ROUTER & EVENTS =================== */
-  const ROUTES = ['beranda', 'latihan', 'tryout', 'jadwal', 'statistik', 'sumber'];
+  const ROUTES = ['beranda', 'latihan', 'arena', 'tryout', 'jadwal', 'statistik', 'sumber'];
   const route = () => { const h = (location.hash || '').slice(1); return ROUTES.includes(h) ? h : 'beranda'; };
-  const RENDER = { beranda: renderBeranda, latihan: renderLatihan, tryout: renderTryout, jadwal: renderJadwal, statistik: renderStatistik, sumber: renderSumber };
+  const RENDER = { beranda: renderBeranda, latihan: renderLatihan, arena: () => (window.ARENA ? window.ARENA.render($('#v-arena')) : null), tryout: renderTryout, jadwal: renderJadwal, statistik: renderStatistik, sumber: renderSumber };
   let lastRoute = '';
   function render() {
     const r = route();
     if (r === 'tryout' && lastRoute !== 'tryout') { TV = S.pending ? 'exam' : forceTV || 'intro'; forceTV = null; }
     if (r !== 'tryout') { document.body.classList.remove('exam'); stopTimer(); }
+    if (r !== 'arena' && window.ARENA) window.ARENA.leave();
     ROUTES.forEach((k) => ($(`#v-${k}`).hidden = k !== r));
     document.body.dataset.route = r;
     $$('.nav a').forEach((a) => (a.dataset.r === r ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')));
@@ -744,11 +754,16 @@
     if (r !== lastRoute) window.scrollTo(0, 0);
     lastRoute = r;
     updateRunbar(); updateStreak();
-    document.title = { beranda: 'Latihan SKD CPNS 2026', latihan: 'Latihan · SKD CPNS 2026', tryout: 'Try Out · SKD CPNS 2026', jadwal: 'Jadwal · SKD CPNS 2026', statistik: 'Statistik · SKD CPNS 2026', sumber: 'Sumber · SKD CPNS 2026' }[r];
+    document.title = { beranda: 'Latihan SKD CPNS 2026', latihan: 'Latihan · SKD CPNS 2026', arena: 'Arena · SKD CPNS 2026', tryout: 'Try Out · SKD CPNS 2026', jadwal: 'Jadwal · SKD CPNS 2026', statistik: 'Statistik · SKD CPNS 2026', sumber: 'Sumber · SKD CPNS 2026' }[r];
   }
   // satu detak global: perbarui bilah "try out berjalan" dan kumpulkan otomatis saat waktu habis
   setInterval(() => { if (!S.pending) return; if (S.pending.end <= Date.now()) { finishExam(true); return; } updateRunbar(); }, 1000);
   window.addEventListener('hashchange', render);
+  // Dipakai arena.js
+  window.APP = {
+    get S() { return S; }, save, saveNow, esc, md, shuffle, ico, toast, confetti, ask, markActive, updateStreak, todayStr,
+    prep, draw, stratified, scoreOf, isWrong, bestIdx, track, figHTML, optsHTML, feedbackHTML, qBody, subsOf, L, COLOR, SOFT, NAMA,
+  };
 
   function runGo(go) {
     if (go.t === 'latihan') startPractice(go.s, go.sub || '', go.n || 10);
@@ -775,6 +790,7 @@
     const el = e.target.closest('[data-act]'); if (!el) return;
     const act = el.dataset.act, v = el.dataset.v;
     switch (act) {
+      case 'anim': { const q = AQ.get(el.dataset.aq), box = el.nextElementSibling; if (q && box && window.ANIM) { box.hidden = false; el.hidden = true; window.ANIM.mount(box, q); } break; }
       case 'tryout-full': confirmStart('full'); break;
       case 'tryout-mini': confirmStart('mini'); break;
       case 'resume': e.preventDefault(); TV = 'exam'; if (location.hash !== '#tryout') location.hash = '#tryout'; else render(); break;
