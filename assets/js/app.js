@@ -15,7 +15,11 @@
     full: { label: 'Try out penuh', n: { TWK: 30, TIU: 35, TKP: 45 }, min: 100 },
     mini: { label: 'Try out mini', n: { TWK: 15, TIU: 18, TKP: 22 }, min: 50 },
   };
-  const TIU_W = { 'Silogisme': 4, 'Penalaran Induktif': 3, 'Analitis': 4, 'Berhitung': 4, 'Deret Angka': 5, 'Perbandingan Kuantitatif': 3, 'Soal Cerita': 4, 'Figural Serial': 3, 'Figural Analogi': 3, 'Penalaran Matriks': 2 };
+  // Komposisi 35 soal TIU (estimasi, kisi-kisi KepmenPANRB 674/2026): verbal 10, numerik 15, figural 10.
+  // Estimasi cetak biru TWK 30 (empat konsensus 9, bela negara + nasionalisme 10, integritas 5, bahasa 6) dan TKP 45.
+  const TWK_W = { 'Pancasila': 2, 'UUD 1945': 3, 'NKRI': 2, 'Bhinneka Tunggal Ika': 2, 'Nasionalisme': 5, 'Bela Negara': 5, 'Integritas': 5, 'Bahasa Indonesia': 6 };
+  const TKP_W = { 'Pelayanan Publik': 8, 'Profesionalisme': 8, 'Antiradikalisme': 8, 'Jejaring Kerja': 7, 'Sosial Budaya': 7, 'Adaptasi TIK': 7 };
+  const TIU_W = { 'Silogisme': 3, 'Penalaran Induktif': 4, 'Analitis': 3, 'Berhitung': 3, 'Deret Angka': 4, 'Perbandingan Kuantitatif': 4, 'Soal Cerita': 4, 'Figural Serial': 4, 'Figural Analogi': 3, 'Penalaran Matriks': 3 };
   const TIU_GROUP = { Verbal: ['Silogisme', 'Penalaran Induktif', 'Analitis'], Numerik: ['Berhitung', 'Deret Angka', 'Perbandingan Kuantitatif', 'Soal Cerita'], Figural: ['Figural Serial', 'Figural Analogi', 'Penalaran Matriks'] };
   const COLOR = { TWK: 'var(--twk)', TIU: 'var(--tiu)', TKP: 'var(--tkp)' };
   const L = 'ABCDE';
@@ -139,24 +143,29 @@
   const bySub = (arr) => arr.reduce((m, q) => ((m[q.sub] = m[q.sub] || []).push(q), m), {});
   const subsOf = (s) => (s === 'TIU' ? Object.keys(TIU_W) : uniq(BANK[s].map((q) => q.sub)));
   const isGen = (sub) => GEN.subs.includes(sub);
+  // Sub-materi yang punya bank soal dan generator: kira-kira separuh dari bank, sisanya dibuat baru.
+  function mixTIU(sub, k) {
+    const bank = shuffle(BANK.TIU.filter((q) => q.sub === sub)), nb = isGen(sub) ? Math.min(bank.length, Math.ceil(k / 2)) : Math.min(bank.length, k);
+    const out = bank.slice(0, nb).map((q) => prep(q, 'TIU'));
+    while (out.length < k && isGen(sub)) out.push(prep(GEN.make(sub), 'TIU'));
+    return shuffle(out);
+  }
   function stratified(s, n) {
     if (s === 'TIU') {
-      const qt = quotas(n, TIU_W), g = bySub(BANK.TIU), out = [];
+      const qt = quotas(n, TIU_W), out = [];
       for (const sub of Object.keys(TIU_W)) {
-        const k = qt[sub] || 0;
-        if (isGen(sub)) for (let i = 0; i < k; i++) out.push(prep(GEN.make(sub), 'TIU'));
-        else out.push(...shuffle(g[sub] || []).slice(0, k).map((q) => prep(q, 'TIU')));
+        out.push(...mixTIU(sub, qt[sub] || 0));
       }
       return out;
     }
-    const g = bySub(BANK[s]), w = {};
-    Object.keys(g).forEach((k) => (w[k] = g[k].length));
+    const g = bySub(BANK[s]), w = {}, W = s === 'TWK' ? TWK_W : TKP_W;
+    Object.keys(g).forEach((k) => (w[k] = W[k] || 1));
     const qt = quotas(Math.min(n, BANK[s].length), w), out = [];
     Object.keys(g).forEach((k) => out.push(...shuffle(g[k]).slice(0, qt[k]).map((q) => prep(q, s))));
     return shuffle(out);
   }
   function draw(s, sub, n) {
-    if (s === 'TIU' && sub && isGen(sub)) return Array.from({ length: n }, () => prep(GEN.make(sub), 'TIU'));
+    if (s === 'TIU' && sub && isGen(sub)) return mixTIU(sub, n);
     if (sub) return shuffle(BANK[s].filter((q) => q.sub === sub)).slice(0, n).map((q) => prep(q, s));
     return stratified(s, n);
   }
@@ -175,6 +184,7 @@
     const t = (sp) => `<div class="fig-tile${sp ? '' : ' is-q'}">${GEN.svg(sp)}</div>`;
     if (fig.type === 'seq') return `<div class="fig-seq">${fig.items.map(t).join('')}</div>`;
     if (fig.type === 'mat') return `<div class="fig-mat">${fig.items.map(t).join('')}</div>`;
+    if (fig.type === 'mat2') return `<div class="fig-mat fig-mat2">${fig.items.map(t).join('')}</div>`;
     const [a, b, c] = fig.items;
     return `<div class="fig-ana">${t(a)}<span class="fig-arrow" aria-hidden="true">→</span>${t(b)}<span class="fig-sep" aria-label="sebagaimana">::</span>${t(c)}<span class="fig-arrow" aria-hidden="true">→</span>${t(null)}</div>`;
   }
@@ -456,8 +466,14 @@
           <li>TWK dan TIU: benar 5 poin, salah atau kosong 0 — tidak ada pengurangan nilai, jadi <b>jangan biarkan soal kosong</b>.</li>
           <li>TKP: setiap pilihan bernilai 1–5. Pilih sikap yang solutif, taat aturan, dan mengutamakan kepentingan publik.</li>
           <li>Lulus SKD (kebutuhan umum) bila TWK ≥ 65, TIU ≥ 80, dan TKP ≥ 166 — ketiganya, bukan total saja. Setelah itu peserta diperingkat maksimal 3× kebutuhan jabatan.</li>
-          <li>Strategi waktu: kerjakan TWK dan TKP lebih dulu, sisakan ±45 menit untuk TIU.</li>
-          <li>Pintasan papan ketik: A–E memilih jawaban, ← → pindah soal, R tandai ragu-ragu.</li></ul></section>
+          <li>Ambang itu setara kira-kira <b>13 dari 30</b> benar di TWK, <b>16 dari 35</b> di TIU, dan rata-rata <b>3,7 poin</b> per soal TKP.</li>
+          <li>Soal di CAT tidak harus dikerjakan berurutan. Kerjakan yang cepat dulu, lalu kembali ke soal yang dilewati.</li>
+          <li>Kalau skor total seri, BKN membandingkan TKP lebih dulu, lalu TIU, lalu TWK.</li>
+          <li>Pintasan papan ketik: A–E memilih jawaban, ← → pindah soal, R tandai ragu-ragu.</li></ul>
+          <h3 style="margin-top:var(--sp3)">Anggaran waktu 100 menit</h3>
+          <div class="tbudget" role="img" aria-label="Anggaran waktu: TKP 28 menit, TWK 22 menit, TIU 44 menit, tinjau ulang 6 menit">${TBUDGET.map((b) => `<span style="flex:${b.m};--c:${b.c}"><b>${b.s}</b>${b.m} mnt<small>${b.d}</small></span>`).join('')}</div>
+          <p class="small muted" style="margin:var(--sp1) 0 0">Urutan ini mendahulukan subtes yang cepat dan menyisakan waktu terbanyak untuk TIU. Rata-rata waktu per soal hanya 54,5 detik. Untuk try out mini, bagi dua semua angkanya.</p>
+          <div class="factnote"><b>Kenapa TWK dan TIU perlu porsi latihan terbesar?</b> Di SKD Sekolah Kedinasan 2024, sekitar <b>34%</b> peserta gagal ambang TWK dan <b>34%</b> gagal ambang TIU, sedangkan yang gagal TKP hanya sekitar <b>6%</b> (BKN, LKj PPSS 2024).</div></section>
         <aside class="card"><h3>Riwayat</h3>${S.hist.length ? `<ul class="dates">${S.hist.slice(-5).reverse().map((h) => `<li><b>${h.tot} / ${h.mode === 'full' ? 550 : 275}</b><span>${fTime(h.t)} · ${h.pass ? '✓ lolos ambang' : '✗ belum lolos'}</span></li>`).join('')}</ul><p style="margin:var(--sp1) 0 0"><a href="#statistik">Lihat semua</a>${S.last ? ` · <a href="#tryout" data-act="show-result">Hasil terakhir</a>` : ''}</p>` : '<p class="muted small">Belum ada try out. Mulailah dengan try out penuh untuk mengukur nilai awal.</p>'}</aside>
       </div></div>`;
   }
@@ -526,6 +542,15 @@
     const d = last.tot - prev.tot;
     return d > 0 ? `<span class="delta">Naik ${d} poin dari try out sebelumnya</span>` : d < 0 ? `<span class="status bad">Turun ${-d} poin dari sebelumnya</span>` : '';
   }
+  const TBUDGET = [{ s: 'TKP', m: 28, d: '35–40 dtk/soal', c: 'var(--tkp)' }, { s: 'TWK', m: 22, d: '40–45 dtk/soal', c: 'var(--twk)' }, { s: 'TIU', m: 44, d: '70–75 dtk/soal', c: 'var(--tiu)' }, { s: 'Tinjau', m: 6, d: 'soal ragu', c: 'var(--muted)' }];
+  // Zona skor (perkiraan, bukan data resmi): jumlah ambang 311; skor tertinggi nasional CPNS 2024 = 509.
+  const ZONES = [{ a: 0, b: 311, t: 'Di bawah 311', d: 'Jumlah ketiga ambang belum tercapai', c: 'var(--bad)' }, { a: 311, b: 400, t: 'Aman ambang', d: 'Lolos ambang, tetapi rawan kalah peringkat', c: 'var(--hl-press)' }, { a: 400, b: 480, t: 'Kompetitif', d: 'Bersaing untuk banyak formasi', c: 'var(--ok)' }, { a: 480, b: 550, t: 'Elite', d: 'Setara skor teratas nasional', c: 'var(--purple)' }];
+  function zoneHTML(tot, mode) {
+    const v = Math.min(550, mode === 'full' ? tot : tot * 2), z = ZONES.find((x) => v >= x.a && v < x.b) || ZONES[3];
+    return `<div class="zones"><div class="zones-h"><b>Zona skor: ${z.t}</b><span class="small muted">${mode === 'full' ? '' : `Skor mini ×2 ≈ ${v}. `}${z.d}.</span></div>
+      <div class="zbar" role="img" aria-label="Skor ${v} dari 550, zona ${z.t}">${ZONES.map((x) => `<span style="flex:${x.b - x.a};--c:${x.c}"${x === z ? ' class="is-on"' : ''}>${x.t}<small>${x.a}${x.b === 550 ? '+' : `–${x.b - 1}`}</small></span>`).join('')}<i style="left:${(v / 550) * 100}%"></i></div>
+      <p class="small muted" style="margin:var(--sp1) 0 0">Zona ini perkiraan untuk memasang target, bukan data resmi BKN. Peserta yang lolos ambang masih diperingkat, dan skor SKD tertinggi nasional CPNS 2024 adalah 509.</p></div>`;
+  }
   function resultHTML() {
     const R = S.last, m = MODE[R.mode];
     const rows = {};
@@ -538,7 +563,7 @@
         <section class="card">
           <div class="score-hero"><div class="summary-big">${R.tot}<small> / ${(m.n.TWK + m.n.TIU + m.n.TKP) * 5}</small></div><span class="status ${R.pass ? 'ok' : 'bad'}">${R.pass ? 'Memenuhi passing grade' : 'Belum memenuhi passing grade'}</span>${delta()}</div>
           ${pgBars(R.sc, R.mode)}
-          <p class="small muted" style="margin:var(--sp2) 0 0">Di SKD sebenarnya, peserta yang memenuhi ambang batas masih diperingkat (maksimal 3× kebutuhan jabatan), jadi targetkan skor setinggi mungkin, bukan sekadar lolos.</p>
+          ${zoneHTML(R.tot, R.mode)}
           <div class="row" style="margin-top:var(--sp2)"><button class="btn" data-act="review">Lihat pembahasan</button><button class="btn btn-ghost" data-act="to-intro">Try out lagi</button>${S.salah.length ? `<button class="btn btn-gold" data-go='{"t":"salah"}'>Ulangi soal salah</button>` : ''}</div>
         </section>
         <figure class="card hero-fig"><figcaption><b>Peta jawaban</b><span class="small muted">${R.ans.filter((x) => x != null).length} dari ${R.qs.length} dijawab</span></figcaption>${cellsHTML(R)}${cellsLegend(R)}</figure>
@@ -692,7 +717,8 @@
         <section class="card"><h2>Kisi-kisi SKD 2026</h2><p class="small muted">KepmenPANRB No. 674 Tahun 2026 tentang Mekanisme Seleksi Pengadaan PNS dan Nilai Ambang Batas SKD Tahun Anggaran 2026 (ditetapkan 20 November 2026).</p>
           <table class="stack"><thead><tr><th>Subtes</th><th>Materi</th><th class="num">Soal</th><th>Penilaian</th><th>Ambang</th></tr></thead><tbody>
           ${KISI.map((r) => `<tr><td data-l="Subtes"><span class="tag tag-${r[0]}">${r[0]}</span></td><td data-l="Materi">${esc(r[1])}</td><td class="num" data-l="Soal">${r[2]}</td><td data-l="Penilaian">${esc(r[3])}</td><td data-l="Ambang">${esc(r[4])}</td></tr>`).join('')}</tbody></table>
-          <p class="small muted" style="margin:var(--sp1) 0 0">Total 110 soal dalam 100 menit (130 menit bagi penyandang disabilitas sensorik netra pada kebutuhan khusus). Ambang di atas untuk kebutuhan umum; lulusan cum laude & diaspora: total ≥ 311 dan TIU ≥ 85; penyandang disabilitas & putra/putri Papua: total ≥ 286 dan TIU ≥ 60.</p></section>
+          <p class="small muted" style="margin:var(--sp1) 0 0">Total 110 soal dalam 100 menit (130 menit bagi penyandang disabilitas sensorik netra pada kebutuhan khusus). Ambang di atas untuk kebutuhan umum; lulusan cum laude & diaspora: total ≥ 311 dan TIU ≥ 85; penyandang disabilitas & putra/putri Papua: total ≥ 286 dan TIU ≥ 60.</p>
+          <p class="small muted" style="margin:var(--sp1) 0 0"><b>Komposisi try out di situs ini.</b> Jumlah soal per sub-materi tidak pernah diumumkan resmi, jadi try out memakai estimasi. TWK: empat konsensus 9, bela negara dan nasionalisme 10, integritas 5, bahasa Indonesia 6. TIU: verbal 10, numerik 15, figural 10. TKP: 7–8 soal per aspek. Tipe baru 2026 (penalaran induktif, penalaran matriks, perbandingan kuantitatif tiga data) belum punya contoh soal resmi, sehingga bentuknya di sini adalah prediksi.</p></section>
         <aside class="card"><h3>Jadwal resmi seleksi</h3><ul class="dates">${DATES.map(([d, l]) => `<li><b>${d}</b><span>${esc(l)}</span></li>`).join('')}</ul><p class="small muted" style="margin:var(--sp0) 0 0">Surat Kepala BKN No. 7758/B-KS.04.01/SD/K/2026 (24 November 2026). Jadwal dapat berubah—pantau SSCASN.</p></aside>
       </div>
       <section><h2 style="margin-bottom:var(--sp1)">Sumber resmi untuk belajar</h2><div class="src">${SRC.map(([n, u, d]) => `<a href="${u}" target="_blank" rel="noopener"><b>${esc(n)} ↗</b><span>${esc(d)}</span><em>${u.replace('https://', '')}</em></a>`).join('')}</div></section>

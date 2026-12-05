@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/style.css?v=5">
 </head>
 <body>
   <!-- pola arsiran untuk soal figural -->
@@ -19,6 +19,9 @@
       <pattern id="hatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
         <rect width="7" height="7" style="fill:var(--fig-bg)"/>
         <line x1="0" y1="0" x2="0" y2="7" stroke="currentColor" stroke-width="2.6"/>
+      </pattern><pattern id="hatch-s" width="16" height="16" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="16" height="16" style="fill:var(--fig-bg)"/>
+        <line x1="0" y1="0" x2="0" y2="16" stroke="currentColor" stroke-width="6"/>
       </pattern>
     </defs>
   </svg>
@@ -64,11 +67,12 @@
   <dialog id="dlg"></dialog>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="assets/js/bank-twk.js"></script>
-  <script src="assets/js/bank-tiu.js"></script>
-  <script src="assets/js/bank-tkp.js"></script>
-  <script src="assets/js/generator.js"></script>
-  <script src="assets/js/jadwal.js"></script>
-  <script src="assets/js/app.js"></script>
+  <script src="assets/js/bank-twk.js?v=5"></script>
+  <script src="assets/js/bank-tiu.js?v=5"></script>
+  <script src="assets/js/bank-tkp.js?v=5"></script>
+  <script src="assets/js/generator.js?v=5"></script>
+  <script src="assets/js/generator-verbal.js?v=5"></script>
+  <script src="assets/js/jadwal.js?v=5"></script>
+  <script src="assets/js/app.js?v=5"></script>
 </body>
 </html>

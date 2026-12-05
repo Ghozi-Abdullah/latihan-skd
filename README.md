@@ -16,10 +16,17 @@ Semua berjalan di browser (HTML + CSS + JavaScript murni). Tidak perlu server, d
 | **Sumber** | Kisi-kisi resmi, jadwal resmi seleksi, tautan sumber belajar dari instansi pemerintah, dan kanal video pembahasan pihak ketiga |
 
 **Bank soal**
-- TWK: 70 soal (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa Indonesia)
-- TIU verbal: 27 soal (silogisme, penalaran induktif, analitis)
-- TIU numerik & figural: **dibuat otomatis** setiap kali (berhitung, deret angka, perbandingan kuantitatif, soal cerita, figural serial, figural analogi, penalaran matriks) lengkap dengan pembahasan — soal tidak pernah habis
-- TKP: 61 soal (pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan
+- TWK: 93 soal (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa Indonesia). Termasuk soal kasus bergaya SKD 2024–2026: penerapan pasal dan kewenangan lembaga negara, sejarah dan relevansinya kini, netralitas ASN, kedaulatan digital, serta literasi bacaan.
+- TIU verbal: 39 soal bank (silogisme, penalaran induktif, analitis), ditambah generator silogisme dan analitis.
+- TIU **dibuat otomatis** setiap kali, lengkap dengan pembahasan:
+  - Verbal: silogisme kategoris (2–3 premis) dan proposisional, ingkaran, kontraposisi; analitis urutan duduk, jadwal, antrean, dan meja bundar.
+  - Numerik: berhitung, deret angka (termasuk deret huruf, prima, +a/−b, dua suku kosong), perbandingan kuantitatif 5 pilihan (termasuk tiga data, soal bersyarat, dan jebakan domain), soal cerita.
+  - Figural: serial (termasuk pencerminan dan titik yang bergerak di keliling persegi), analogi, penalaran matriks 3×3 dan 2×2.
+- TKP: 73 soal (pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan.
+
+**Kunci jawaban diperiksa mesin.** Silogisme diuji dengan diagram Venn dan tabel kebenaran. Soal analitis diuji dengan mencoba semua susunan yang mungkin. Perbandingan kuantitatif memastikan pilihan relasi khusus pasti salah, kecuali bila memang menjadi kunci. Soal yang kuncinya tidak tunggal dibuang dan dibuat ulang.
+
+**Komposisi try out** mengikuti estimasi dari riset pola soal, karena BKN tidak mengumumkan jumlah soal per sub-materi. TWK: empat konsensus 9, bela negara dan nasionalisme 10, integritas 5, bahasa 6. TIU: verbal 10, numerik 15, figural 10. TKP: 7–8 per aspek. Angkanya bisa diubah di `TWK_W`, `TIU_W`, dan `TKP_W` pada `app.js`.
 
 Semua soal ditulis orisinal mengikuti kisi-kisi, bukan salinan soal BKN.
 
@@ -38,6 +45,7 @@ Semua soal ditulis orisinal mengikuti kisi-kisi, bukan salinan soal BKN.
 │       ├── bank-tiu.js     # bank soal TIU verbal
 │       ├── bank-tkp.js     # bank soal TKP
 │       ├── generator.js    # generator soal TIU numerik & figural (SVG)
+│       ├── generator-verbal.js # generator silogisme & analitis (kunci diverifikasi)
 │       ├── jadwal.js       # jadwal belajar harian
 │       └── app.js          # logika aplikasi
 └── README.md
