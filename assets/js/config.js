@@ -11,8 +11,8 @@
    JANGAN pernah menaruh kunci "service_role" / "secret" di sini.
    ===================================================================== */
 window.SKD_CONFIG = {
-  SUPABASE_URL: '', // contoh: 'https://abcdefghijkl.supabase.co'
-  SUPABASE_KEY: '', // Publishable key (sb_publishable_…) atau anon public key
+  SUPABASE_URL: 'https://deycdlmdbsngpbgzviox.supabase.co',
+  SUPABASE_KEY: 'sb_publishable_Z4ZAC-DICgCWuFfCLKKzwg_uO28yC9e',
   // Domain email internal untuk login dengan username. Tidak pernah dikirimi email.
   // Jangan diubah setelah ada pengguna yang mendaftar.
   EMAIL_DOMAIN: 'akun.latihanskd.app',
