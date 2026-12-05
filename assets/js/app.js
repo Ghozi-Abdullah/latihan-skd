@@ -35,11 +35,16 @@
   ];
 
   /* ---------- penyimpanan ---------- */
-  const KEY = 'skd-cpns-2026-v1';
+  const KEY0 = 'skd-cpns-2026-v1';
+  // Berganti per akun: KEY0 + ':' + id pengguna. Dimulai dari akun terakhir yang aktif agar tidak berkedip.
+  let KEY = (() => { try { return (((window.SKD_CONFIG && window.SKD_CONFIG.SUPABASE_URL) || window.SKD_MOCK) && localStorage.getItem('skd-active-key')) || KEY0; } catch (e) { return KEY0; } })();
   const blank = () => ({ done: {}, hist: [], stat: {}, salah: [], pending: null, last: null, act: {}, arena: {} });
   let S = (() => { try { const r = localStorage.getItem(KEY); if (r) return Object.assign(blank(), JSON.parse(r)); } catch (e) { /* abaikan */ } return blank(); })();
   let saveT = 0, warnedStore = false;
+  const HOOKS = window.APP_HOOKS = window.APP_HOOKS || { save: [], render: [] };
   function saveNow() {
+    S._t = Date.now();
+    HOOKS.save.forEach((f) => { try { f(S); } catch (e) { /* abaikan */ } });
     try { localStorage.setItem(KEY, JSON.stringify(S)); }
     catch (e) { if (!warnedStore) { warnedStore = true; toast('Progres tidak bisa disimpan di browser ini (mode privat atau penyimpanan penuh).'); } }
   }
@@ -143,11 +148,18 @@
     return { id: q.id, s, sub: q.sub, q: q.q, fig: q.fig || null, o, p: q.p, fixed: !!q.fixed, anim: q.anim || null };
   }
   const bySub = (arr) => arr.reduce((m, q) => ((m[q.sub] = m[q.sub] || []).push(q), m), {});
-  const subsOf = (s) => (s === 'TIU' ? Object.keys(TIU_W) : uniq(BANK[s].map((q) => q.sub)));
+  let builtinOnly = false;
+  const bankOf = (s) => (builtinOnly ? BANK[s].filter((q) => !q.custom) : BANK[s]);
+  function withBuiltin(fn) { const b = builtinOnly; builtinOnly = true; try { return fn(); } finally { builtinOnly = b; } }
+  function setCustom(list) {
+    ['TWK', 'TIU', 'TKP'].forEach((k) => { BANK[k] = BANK[k].filter((q) => !q.custom); });
+    (list || []).forEach((q) => { if (BANK[q.s]) BANK[q.s].push(Object.assign({}, q, { custom: true })); });
+  }
+  const subsOf = (s) => (s === 'TIU' ? Object.keys(TIU_W) : uniq(bankOf(s).map((q) => q.sub)));
   const isGen = (sub) => GEN.subs.includes(sub);
   // Sub-materi yang punya bank soal dan generator: kira-kira separuh dari bank, sisanya dibuat baru.
   function mixTIU(sub, k) {
-    const bank = shuffle(BANK.TIU.filter((q) => q.sub === sub)), nb = isGen(sub) ? Math.min(bank.length, Math.ceil(k / 2)) : Math.min(bank.length, k);
+    const bank = shuffle(bankOf('TIU').filter((q) => q.sub === sub)), nb = isGen(sub) ? Math.min(bank.length, Math.ceil(k / 2)) : Math.min(bank.length, k);
     const out = bank.slice(0, nb).map((q) => prep(q, 'TIU'));
     while (out.length < k && isGen(sub)) out.push(prep(GEN.make(sub), 'TIU'));
     return shuffle(out);
@@ -160,15 +172,15 @@
       }
       return out;
     }
-    const g = bySub(BANK[s]), w = {}, W = s === 'TWK' ? TWK_W : TKP_W;
+    const g = bySub(bankOf(s)), w = {}, W = s === 'TWK' ? TWK_W : TKP_W;
     Object.keys(g).forEach((k) => (w[k] = W[k] || 1));
-    const qt = quotas(Math.min(n, BANK[s].length), w), out = [];
+    const qt = quotas(Math.min(n, bankOf(s).length), w), out = [];
     Object.keys(g).forEach((k) => out.push(...shuffle(g[k]).slice(0, qt[k]).map((q) => prep(q, s))));
     return shuffle(out);
   }
   function draw(s, sub, n) {
     if (s === 'TIU' && sub && isGen(sub)) return mixTIU(sub, n);
-    if (sub) return shuffle(BANK[s].filter((q) => q.sub === sub)).slice(0, n).map((q) => prep(q, s));
+    if (sub) return shuffle(bankOf(s).filter((q) => q.sub === sub)).slice(0, n).map((q) => prep(q, s));
     return stratified(s, n);
   }
   const scoreOf = (q, a) => (a == null ? 0 : q.s === 'TKP' ? q.o[a].sc : q.o[a].ok ? 5 : 0);
@@ -738,9 +750,10 @@
   }
 
   /* =================== ROUTER & EVENTS =================== */
-  const ROUTES = ['beranda', 'latihan', 'arena', 'tryout', 'jadwal', 'statistik', 'sumber'];
+  const ROUTES = ['beranda', 'latihan', 'arena', 'tryout', 'jadwal', 'statistik', 'sumber', 'masuk', 'akun', 'peringkat', 'admin'];
+  const ON = (name) => () => (window.ONLINE ? window.ONLINE.render(name, $(`#v-${name}`)) : null);
   const route = () => { const h = (location.hash || '').slice(1); return ROUTES.includes(h) ? h : 'beranda'; };
-  const RENDER = { beranda: renderBeranda, latihan: renderLatihan, arena: () => (window.ARENA ? window.ARENA.render($('#v-arena')) : null), tryout: renderTryout, jadwal: renderJadwal, statistik: renderStatistik, sumber: renderSumber };
+  const RENDER = { beranda: renderBeranda, latihan: renderLatihan, arena: () => (window.ARENA ? window.ARENA.render($('#v-arena')) : null), tryout: renderTryout, jadwal: renderJadwal, statistik: renderStatistik, sumber: renderSumber, masuk: ON('masuk'), akun: ON('akun'), peringkat: ON('peringkat'), admin: ON('admin') };
   let lastRoute = '';
   function render() {
     const r = route();
@@ -754,7 +767,8 @@
     if (r !== lastRoute) window.scrollTo(0, 0);
     lastRoute = r;
     updateRunbar(); updateStreak();
-    document.title = { beranda: 'Latihan SKD CPNS 2026', latihan: 'Latihan · SKD CPNS 2026', arena: 'Arena · SKD CPNS 2026', tryout: 'Try Out · SKD CPNS 2026', jadwal: 'Jadwal · SKD CPNS 2026', statistik: 'Statistik · SKD CPNS 2026', sumber: 'Sumber · SKD CPNS 2026' }[r];
+    document.title = { beranda: 'Latihan SKD CPNS 2026', latihan: 'Latihan · SKD CPNS 2026', arena: 'Arena · SKD CPNS 2026', tryout: 'Try Out · SKD CPNS 2026', jadwal: 'Jadwal · SKD CPNS 2026', statistik: 'Statistik · SKD CPNS 2026', sumber: 'Sumber · SKD CPNS 2026', masuk: 'Masuk · SKD CPNS 2026', akun: 'Akun · SKD CPNS 2026', peringkat: 'Peringkat · SKD CPNS 2026', admin: 'Admin · SKD CPNS 2026' }[r];
+    HOOKS.render.forEach((f) => { try { f(r); } catch (e) { /* abaikan */ } });
   }
   // satu detak global: perbarui bilah "try out berjalan" dan kumpulkan otomatis saat waktu habis
   setInterval(() => { if (!S.pending) return; if (S.pending.end <= Date.now()) { finishExam(true); return; } updateRunbar(); }, 1000);
@@ -763,6 +777,19 @@
   window.APP = {
     get S() { return S; }, save, saveNow, esc, md, shuffle, ico, toast, confetti, ask, markActive, updateStreak, todayStr,
     prep, draw, stratified, scoreOf, isWrong, bestIdx, track, figHTML, optsHTML, feedbackHTML, qBody, subsOf, L, COLOR, SOFT, NAMA,
+    J, blank, render, withBuiltin, setCustom, KEY0,
+    get KEY() { return KEY; },
+    streakN: () => streak().n,
+    // Ganti penyimpanan aktif (akun lain / tamu). data = isi progres dari awan, atau null untuk memuat dari perangkat.
+    setStore(key, data) {
+      clearTimeout(saveT); saveNow(); KEY = key;
+      if (data) S = Object.assign(blank(), data);
+      else { try { const r = localStorage.getItem(KEY); S = r ? Object.assign(blank(), JSON.parse(r)) : blank(); } catch (e) { S = blank(); } }
+      P = null; TV = 'intro';
+      try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { /* abaikan */ }
+      render();
+    },
+    peek(key) { try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : null; } catch (e) { return null; } },
   };
 
   function runGo(go) {

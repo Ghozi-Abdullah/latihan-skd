@@ -36,7 +36,7 @@
     (extra.badges || []).forEach((b) => award(b, got));
     A().markActive(); A().save(); A().updateStreak();
     const up = level(p.xp) > before;
-    if (up || extra.win) setTimeout(A().confetti, 250);
+    if (up || extra.win) { setTimeout(A().confetti, 250); if (window.SFX && mode !== 'online') SFX.win(); }
     stopTick();
     G = { mode: 'end', from: mode, score, xp: Math.max(5, Math.round(xp)), isBest, prevBest, up, got, title: extra.title, sub: extra.sub, body: extra.body || '' };
     draw();
@@ -93,6 +93,8 @@
           <p class="small muted" style="margin:var(--sp0) 0 0">Saran urutan: mulai dari <b>Benar atau Bohong</b> untuk hafalan TWK, lanjut <b>Tangga TKP</b>, lalu tutup dengan <b>Arena Eliminasi</b> sebagai simulasi kecepatan.</p></div></section>
         <section class="card ar-badges"><h3>Lencana <span class="small muted">${nb}/${BADGES.length}</span></h3><ul>${BADGES.map((b) => `<li class="${p.badges[b.id] ? 'got' : ''}" title="${A().esc(b.d)}"><span class="ar-bi" aria-hidden="true">${p.badges[b.id] ? '★' : '☆'}</span><span><b>${b.t}</b><small>${b.d}</small></span></li>`).join('')}</ul></section>
       </div>
+      ${window.ARENA_ONLINE ? window.ARENA_ONLINE.lobbyHTML() : ''}
+      <h2 class="ar-sec-h">Permainan latihan</h2>
       <div class="ar-games">${GAMES.map((g) => `<article class="ar-card g-${g.id}">
         <div class="ar-art">${ART[g.id]}</div>
         <div class="ar-card-m"><h3>${g.t}</h3><span class="tag tag-${g.s}">${g.id === 'yakin' || g.id === 'elim' ? 'TWK · TIU · TKP' : g.s}</span></div>
@@ -118,6 +120,7 @@
     const R = G.rounds[G.i], right = v === null ? false : v === R.truth, secs = (Date.now() - G.t0) / 1000;
     G.ans = { v, right };
     const p = P();
+    if (window.SFX) (right ? SFX.ok : SFX.bad)();
     if (right) { G.streak++; const mult = 1 + Math.floor(G.streak / 3); G.score += 10 * mult + Math.max(0, Math.round((BB_T - secs) / 2)); p.miss[R.f.id] = Math.max(0, (p.miss[R.f.id] || 0) - 1); }
     else { G.streak = 0; G.lives--; G.wrong.push(R); p.miss[R.f.id] = (p.miss[R.f.id] || 0) + 1; }
     A().save(); draw();
@@ -157,13 +160,13 @@
   }
   function kbFlip(i) {
     if (G.lock || G.open.includes(i) || G.done.has(G.cards[i].id)) return;
-    G.open.push(i); const b0 = kbBtn(i); b0.classList.add('up'); b0.setAttribute('aria-label', G.cards[i].txt);
+    G.open.push(i); if (window.SFX) SFX.flip(); const b0 = kbBtn(i); b0.classList.add('up'); b0.setAttribute('aria-label', G.cards[i].txt);
     if (G.open.length < 2) return;
     G.moves++;
     const [ia, ib] = G.open, [a, b] = G.open.map((k) => G.cards[k]);
     if (a.id === b.id) {
       G.done.add(a.id); G.open = []; G.last = G.facts.find((f) => f.id === a.id);
-      [ia, ib].forEach((k) => kbBtn(k).classList.add('done')); kbHud();
+      [ia, ib].forEach((k) => kbBtn(k).classList.add('done')); kbHud(); if (window.SFX) SFX.ok();
       if (G.done.size === G.facts.length) {
         const secs = (Date.now() - G.t0) / 1000, stars = G.moves <= 9 ? 3 : G.moves <= 13 ? 2 : 1;
         const score = Math.max(10, Math.round(1000 - G.moves * 30 - secs * 2));
@@ -189,6 +192,7 @@
     let delta;
     if (q.s === 'TKP') { const sc = tkpSc(q, G.pick); delta = sc === 5 ? stake : sc === 4 ? Math.round(stake / 2) : sc === 3 ? 0 : -stake; }
     else delta = ok(q, G.pick) ? stake : -stake;
+    if (window.SFX) (delta > 0 ? SFX.ok : delta < 0 ? SFX.bad : SFX.flip)();
     G.pts = Math.max(0, G.pts + delta); G.phase = 'reveal'; G.log.push({ q, pick: G.pick, conf: k, ok: ok(q, G.pick), delta });
     A().track(q, G.pick); A().save(); draw();
   }
@@ -250,13 +254,14 @@
       else p.last = { ok: q.s === 'TKP' ? p.plan.sc >= 4 : p.plan.ok, pts: pts(p.plan.ok, p.plan.at, p.plan.sc), t: p.plan.at };
       p.total += p.last.pts;
     });
+    if (window.SFX) ((i != null && ok(q, i)) ? SFX.ok : SFX.bad)();
     A().track(q, i); A().save(); draw();
   }
   function elimCut() {
     const alive = G.players.filter((p) => p.alive);
     const min = Math.min(...alive.map((p) => p.total)), low = alive.filter((p) => p.total === min);
     const out = low.length === 1 ? low[0] : low.sort((a, b) => (b.last ? b.last.t : 99) - (a.last ? a.last.t : 99))[0];
-    out.alive = false; out.outR = G.r + 1; G.out = out; G.phase = 'cut'; draw();
+    out.alive = false; out.outR = G.r + 1; G.out = out; G.phase = 'cut'; if (window.SFX) SFX.cut(); draw();
     const bn = root.querySelector('.el-banner'); if (bn) bn.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }
   function elimNext() {
@@ -296,7 +301,7 @@
     if (G.order.length < 5) return;
     const q = G.qs[G.i], diff = G.order.reduce((s, oi, r) => s + Math.abs(r + 1 - (6 - q.o[oi].sc)), 0);
     G.pts = Math.max(0, 100 - diff * 10); G.score += G.pts; if (diff === 0) G.perfect++;
-    G.checked = true; A().track(q, G.order[0]); A().save(); draw();
+    G.checked = true; if (window.SFX) (G.pts >= 80 ? SFX.ok : SFX.bad)(); A().track(q, G.order[0]); A().save(); draw();
   }
   function tgNext() {
     if (G.i + 1 >= G.qs.length) return finish('tangga', G.score, G.score / 10, { badges: G.perfect ? ['tangga'] : [], title: G.perfect >= 3 ? 'Penyusun tangga ulung!' : 'Tangga selesai!', sub: `${G.score} dari 500 poin · ${G.perfect} urutan persis benar.` });
@@ -327,7 +332,7 @@
     if (G.flash) return;
     const q = G.q, good = ok(q, i); G.n++;
     if (good) { G.combo = Math.min(5, G.combo + 1); G.score += 10 * G.combo; G.right++; } else { G.combo = 0; G.pen += 3; G.wrong.push({ q, i }); }
-    A().track(q, i); G.flash = good ? 'ok' : 'bad'; draw();
+    A().track(q, i); G.flash = good ? 'ok' : 'bad'; if (window.SFX) (good ? SFX.ok : SFX.bad)(); draw();
     setTimeout(() => { if (!G || G.mode !== 'kilat') return; G.flash = null; G.q = klNew(); draw(); }, good ? 350 : 700);
   }
   function klEnd() {
@@ -344,18 +349,20 @@
   }
 
   /* ================= kerangka tampilan ================= */
-  function hud(title, right) { return `<div class="ar-hud"><button class="btn btn-ghost btn-s" data-ar="quit">Keluar</button><span class="ar-title">${title}</span><span class="ar-hud-r">${right}</span></div>`; }
+  const sfxBtn = () => (window.SFX ? `<button class="sfx-b" data-ao="sfx" aria-pressed="${window.SFX.on}" title="${window.SFX.on ? 'Matikan suara' : 'Nyalakan suara'}">${window.SFX.on ? '🔊' : '🔇'}</button>` : '');
+  function hud(title, right) { return `<div class="ar-hud"><button class="btn btn-ghost btn-s" data-ar="quit">Keluar</button><span class="ar-title">${title}</span><span class="ar-hud-r">${right}${sfxBtn()}</span></div>`; }
   function viewEnd() {
-    const p = P(), lv = level(p.xp), g = GAMES.find((x) => x.id === G.from);
+    const p = P(), lv = level(p.xp), g = GAMES.find((x) => x.id === G.from) || { t: { online: 'Arena Online', daily: 'Tantangan Harian' }[G.from] || 'Arena' };
     return `<div class="wrap ar-game ar-end g-${G.from}"><div class="page-h"><h1>${A().esc(G.title || 'Selesai!')}</h1><p class="sub">${A().esc(G.sub || '')}</p></div>
       <div class="ar-end-top"><div class="ar-xpgain"><b>+${G.xp}</b><span>XP</span></div>
-        <div><p>${G.from === 'elim' ? `Peringkat terbaikmu di Arena Eliminasi: ${7 - p.best.elim}` : G.isBest ? `<b>Rekor baru!</b> ${G.prevBest ? `(sebelumnya ${G.prevBest})` : ''}` : `Rekor ${g.t}: ${p.best[G.from]}`}</p>
+        <div><p>${G.from === 'online' ? '' : G.from === 'elim' ? `Peringkat terbaikmu di Arena Eliminasi: ${7 - p.best.elim}` : G.isBest ? `<b>Rekor baru!</b> ${G.prevBest ? `(sebelumnya ${G.prevBest})` : ''}` : `Rekor ${g.t}: ${p.best[G.from]}`}</p>
         <p>${G.up ? `<b>Naik level!</b> Sekarang kamu <b>${LV_T[lv]}</b> (level ${lv + 1}).` : `Level ${lv + 1} · ${LV_T[lv]} · ${p.xp} XP`}</p>
         ${G.got.length ? `<p class="ar-newb">${G.got.map((id) => `<span>★ ${BADGES.find((b) => b.id === id).t}</span>`).join('')}</p>` : ''}</div></div>
-      <div class="row" style="margin:var(--sp2) 0"><button class="btn" data-ar="start" data-g="${G.from}" id="ar-next">Main lagi</button><button class="btn btn-ghost" data-ar="lobby">Kembali ke Arena</button></div>
+      <div class="row" style="margin:var(--sp2) 0">${STARTS[G.from] ? `<button class="btn" data-ar="start" data-g="${G.from}" id="ar-next">Main lagi</button>` : ''}<button class="btn btn-ghost" data-ar="lobby">Kembali ke Arena</button></div>
       ${G.body}</div>`;
   }
-  const VIEWS = { bohong: viewBohong, kembar: viewKembar, yakin: viewYakin, elim: viewElim, tangga: viewTangga, kilat: viewKilat, end: viewEnd };
+  const viewExt = () => window.ARENA_ONLINE.view(G);
+  const VIEWS = { bohong: viewBohong, kembar: viewKembar, yakin: viewYakin, elim: viewElim, tangga: viewTangga, kilat: viewKilat, end: viewEnd, online: viewExt, daily: viewExt };
   function draw() {
     if (!root) return;
     root.innerHTML = G ? VIEWS[G.mode]() : lobby();
@@ -365,8 +372,9 @@
 
   /* ================= interaksi ================= */
   async function quit() {
-    if (G && G.mode !== 'end' && !(await A().ask('Keluar dari permainan?', 'Skor permainan ini tidak akan disimpan.', 'Keluar', 'Lanjut main'))) return;
-    stopTick(); G = null; draw(); window.scrollTo(0, 0);
+    if (G && G.mode !== 'end' && !(await A().ask('Keluar dari permainan?', G.mode === 'online' && G.net ? 'Kamu akan meninggalkan pertandingan online. Hasilnya tidak disimpan.' : 'Skor permainan ini tidak akan disimpan.', 'Keluar', 'Lanjut main'))) return;
+    if (G && (G.mode === 'online' || G.mode === 'daily') && window.ARENA_ONLINE) window.ARENA_ONLINE.abort();
+    stopTick(); G = null; draw(); window.scrollTo(0, 0); if (window.ARENA_ONLINE) window.ARENA_ONLINE.enter();
   }
   document.addEventListener('click', (e) => {
     if (!root || !root.contains(e.target)) return;
@@ -382,7 +390,7 @@
     const a = el.dataset.ar;
     if (a === 'cfg') { cfg[el.dataset.k] = el.dataset.v; draw(); return; }
     if (a === 'start') { STARTS[el.dataset.g](); window.scrollTo(0, 0); return; }
-    if (a === 'lobby') { G = null; draw(); window.scrollTo(0, 0); return; }
+    if (a === 'lobby') { G = null; draw(); window.scrollTo(0, 0); if (window.ARENA_ONLINE) window.ARENA_ONLINE.enter(); return; }
     if (a === 'quit') { quit(); return; }
     if (a === 'bb') bbAnswer(el.dataset.v === '1');
     if (a === 'bb-next') bbNext();
@@ -399,6 +407,7 @@
   document.addEventListener('keydown', (e) => {
     if (!root || root.hidden || !G || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('#dlg[open]') || /input|textarea|select/i.test(e.target.tagName)) return;
     const k = e.key.toLowerCase(), idx = 'abcde'.indexOf(k);
+    if ((G.mode === 'online' || G.mode === 'daily') && window.ARENA_ONLINE) { window.ARENA_ONLINE.onKey(e, idx, k); return; }
     if (G.mode === 'bohong') {
       if (!G.ans && (k === 'arrowleft' || k === 'b')) { e.preventDefault(); bbAnswer(true); }
       else if (!G.ans && (k === 'arrowright' || k === 'h')) { e.preventDefault(); bbAnswer(false); }
@@ -410,7 +419,12 @@
   });
 
   window.ARENA = {
-    render(el) { root = el; draw(); },
-    leave() { stopTick(); if (G && G.mode !== 'end') G = null; },
+    render(el) { root = el; draw(); if (!G && window.ARENA_ONLINE) window.ARENA_ONLINE.enter(); },
+    leave() { if (window.ARENA_ONLINE) window.ARENA_ONLINE.exit(); stopTick(); if (G && G.mode !== 'end') G = null; },
+    // dipakai arena-online.js
+    _: {
+      get G() { return G; }, setG(v) { stopTick(); G = v; }, get root() { return root; },
+      draw, finish, hud, questions, startTick, stopTick,
+    },
   };
 })();
