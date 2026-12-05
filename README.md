@@ -20,19 +20,19 @@ Semua berjalan di browser (HTML + CSS + JavaScript murni) tanpa proses build, ja
 | **Sumber** | Kisi-kisi resmi, jadwal resmi seleksi, tautan sumber belajar dari instansi pemerintah, dan kanal video pembahasan pihak ketiga |
 
 **Bank soal**
-- TWK: 93 soal (Pancasila, UUD 1945, NKRI, Bhinneka Tunggal Ika, nasionalisme, integritas, bela negara, bahasa Indonesia). Termasuk soal kasus bergaya SKD 2024–2026: penerapan pasal dan kewenangan lembaga negara, sejarah dan relevansinya kini, netralitas ASN, kedaulatan digital, serta literasi bacaan.
-- TIU verbal: 39 soal bank (silogisme, penalaran induktif, analitis), ditambah generator silogisme dan analitis.
+- TWK: 154 soal (Pancasila 20, UUD 1945 28, NKRI 17, Bhinneka Tunggal Ika 13, nasionalisme 20, integritas 17, bela negara 16, bahasa Indonesia 23). Termasuk soal kasus bergaya SKD 2024–2026: penerapan pasal dan kewenangan lembaga negara, sejarah dan relevansinya kini, netralitas ASN, kedaulatan digital, serta literasi bacaan.
+- TIU verbal: 65 soal bank (silogisme 20, penalaran induktif 28 termasuk memperkuat/memperlemah argumen dan asumsi, analitis 17), ditambah generator silogisme dan analitis.
 - TIU **dibuat otomatis** setiap kali, lengkap dengan pembahasan:
   - Verbal: silogisme kategoris (2–3 premis) dan proposisional, ingkaran, kontraposisi; analitis urutan duduk, jadwal, antrean, dan meja bundar.
   - Numerik: berhitung, deret angka (termasuk deret huruf, prima, +a/−b, dua suku kosong), perbandingan kuantitatif 5 pilihan (termasuk tiga data, soal bersyarat, dan jebakan domain), soal cerita.
   - Figural: serial (termasuk pencerminan dan titik yang bergerak di keliling persegi), analogi, penalaran matriks 3×3 dan 2×2.
-- TKP: 73 soal (pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan.
+- TKP: 127 soal (20–23 per aspek: pelayanan publik, jejaring kerja, sosial budaya, adaptasi TIK, profesionalisme, antiradikalisme) dengan skor 1–5 per pilihan. Pada 54 soal terbaru, panjang pilihan dibuat seimbang agar jawaban terbaik tidak bisa ditebak dari pilihan yang paling panjang.
 
 **Animasi pembahasan.** Setelah menjawab di Latihan (dan di ulasan try out yang sudah selesai), tombol "Lihat animasi pembahasan" memutar ilustrasi langkah demi langkah: gambar yang berputar atau dicerminkan, titik yang berpindah, selisih deret yang muncul satu per satu, diagram himpunan untuk silogisme, rantai jika–maka, tabel kebenaran, susunan kursi dan meja bundar, mobil yang berpapasan, serta tangga skor TKP. Animasi tidak pernah muncul saat try out sedang berjalan.
 
 **Kartu fakta TWK** (`fakta-twk.js`): 73 fakta dalam 5 kelompok (pasal UUD, perumusan dasar negara, sejarah pergerakan, bela negara & ASN, kata baku). Tiap fakta punya pernyataan benar, versi "bohong" yang nyaris sama, dan cara mengingatnya. Fakta yang pernah salah dimunculkan lebih sering.
 
-**Kunci jawaban diperiksa mesin.** Silogisme diuji dengan diagram Venn dan tabel kebenaran. Soal analitis diuji dengan mencoba semua susunan yang mungkin. Perbandingan kuantitatif memastikan pilihan relasi khusus pasti salah, kecuali bila memang menjadi kunci. Soal yang kuncinya tidak tunggal dibuang dan dibuat ulang.
+**Kunci jawaban diperiksa mesin.** Silogisme (generator maupun bank) diuji dengan diagram Venn dan tabel kebenaran. Soal analitis diuji dengan mencoba semua susunan yang mungkin, termasuk memastikan setiap pengecoh memang salah. Perbandingan kuantitatif memastikan pilihan relasi khusus pasti salah, kecuali bila memang menjadi kunci. Soal yang kuncinya tidak tunggal dibuang dan dibuat ulang.
 
 **Komposisi try out** mengikuti estimasi dari riset pola soal, karena BKN tidak mengumumkan jumlah soal per sub-materi. TWK: empat konsensus 9, bela negara dan nasionalisme 10, integritas 5, bahasa 6. TIU: verbal 10, numerik 15, figural 10. TKP: 7–8 per aspek. Angkanya bisa diubah di `TWK_W`, `TIU_W`, dan `TKP_W` pada `app.js`.
 
